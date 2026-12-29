@@ -1,0 +1,14 @@
+<div class="code-framing-receipt">
+  <p><strong>Evidence framing</strong>{% if call.cached %} — recorded for the original attempt (reused response){% endif %}:</p>
+  {% set receipt = call.framing_receipt %}
+  {% if receipt is not none %}
+    <p>Receipt v{{ receipt.version }}.
+      {% if receipt.status == "framed" %}Framed locally — {{ receipt.encoded_bytes }} bytes in the bounded JSON evidence block.
+      {% else %}Rejected locally — No frame encoded; the request was not sent.{% endif %}
+      Retry diagnostic lines: {{ receipt.retry_diagnostic_count }}.</p>
+  {% else %}
+    <p>Receipt unknown — no framing metadata was recorded for this historical attempt.</p>
+  {% endif %}
+  <p class="small">Framing records local preparation of the JSON evidence, not whether the provider received or followed it.
+    It does not establish screening effectiveness or run approval.</p>
+</div>

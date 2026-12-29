@@ -1,0 +1,129 @@
+{# The findings table. Ticking a box posts the whole selection form (htmx, on "change"); the server
+   then saves the selection and answers with the selection summary next to the Ask button.
+   `findings` comes from routes.findings_context. #}
+{% from "partials/macros.html" import chevron, icon, locator_card %}
+{% set f = findings %}
+<div id="findings">
+  <form id="selection-form" method="post" action="/ui/inspections/{{ f.inspection_id }}/selection"
+        hx-post="/ui/inspections/{{ f.inspection_id }}/selection" hx-trigger="change"
+        hx-target="#selection-summary" hx-swap="outerHTML settle:0ms"
+        hx-sync="#findings-card:queue all" hx-disabled-elt="#findings-card .filters select">
+    <input type="hidden" name="selection_snapshot" value="1">
+    <p class="table-note" role="status">Showing {{ f.rows | length }} of {{ f.total }} elements. Tick the elements you want the model to look at.</p>
+    {% if f.rows %}
+    <div class="table-scroll">
+      <table class="findings-table">
+        <caption class="visually-hidden">Interactive elements found on the page, in page order</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="col-pick"><span class="visually-hidden">Select</span></th>
+            <th scope="col" class="col-num num">#</th>
+            <th scope="col" class="col-element">Element and state</th>
+            <th scope="col" class="col-locators">Locators, best first</th>
+            <th scope="col" class="col-notes">Warnings</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for el in f.rows %}
+          {% set label = el | element_label %}
+          <tr id="finding-{{ el.element_id }}" data-element-id="{{ el.element_id }}"
+              class="finding{% if not el.visible %} is-hidden-el{% endif %}{% if el.element_id in f.selected %} is-selected{% endif %}">
+            <td class="col-pick">
+              <input type="checkbox" class="pick" id="pick-{{ el.element_id }}" name="element_ids" value="{{ el.element_id }}" {% if el.element_id in f.selected %}checked{% endif %}>
+              <label for="pick-{{ el.element_id }}" class="visually-hidden">Select {{ el.element_id }}, {{ label }}</label>
+              <input type="hidden" name="shown_ids" value="{{ el.element_id }}">
+            </td>
+            <td class="col-num num"><span class="num-badge">{{ el.index }}</span></td>
+            <td class="col-element">
+              <div class="el-name">
+                {% if el.accessible_name %}{{ el.accessible_name }}{% else %}<span class="bad-text">{{ icon("circle-alert", 14) }} No accessible name</span>{% endif %}
+              </div>
+              <div class="el-meta">
+                <span class="el-role">{{ el.role or "no role" }}</span>
+                <code class="el-tag">&lt;{{ el.tag }}&gt;</code>
+                {% if el.name_source and el.name_source != "none" %}<span class="muted small">name from {{ el.name_source | replace("_", " ") }}</span>{% endif %}
+              </div>
+              <ul class="states">
+                {% if el.visible %}
+                <li>{{ icon("eye", 12, "state-icon") }} Visible</li>
+                {% else %}
+                <li class="warn-text">{{ icon("eye-off", 12, "state-icon") }} Hidden{% if el.hidden_reason %}: {{ el.hidden_reason }}{% endif %}</li>
+                {% endif %}
+                {% if el.enabled %}
+                <li>{{ icon("check", 12, "state-icon") }} Enabled</li>
+                {% else %}
+                <li class="warn-text">{{ icon("ban", 12, "state-icon") }} Disabled</li>
+                {% endif %}
+                {% if el.checked is not none %}
+                <li>{% if el.checked %}{{ icon("circle-check", 12, "state-icon") }} Checked{% else %}{{ icon("minus", 12, "state-icon") }} Not checked{% endif %}</li>
+                {% endif %}
+                {% if el.required %}<li>{{ icon("circle-dot", 12, "state-icon") }} Required</li>{% endif %}
+                {% if el.editable %}<li>{{ icon("pencil", 12, "state-icon") }} Editable</li>{% endif %}
+                {% if el.region %}<li class="muted">in {{ el.region }}</li>{% endif %}
+              </ul>
+              {% if el.label_text and el.label_text != el.accessible_name %}<div class="small">Label: {{ el.label_text }}</div>{% endif %}
+              {% if el.text and el.text != el.accessible_name %}<div class="small">Text: {{ el.text }}</div>{% endif %}
+              {% if el.nearby_text %}<div class="small muted">Near: {{ el.nearby_text }}</div>{% endif %}
+              <details class="el-source">
+                <summary>{{ chevron() }} Source</summary>
+                <dl class="mini-facts">
+                  <div><dt>Id</dt><dd>{{ el.element_id }}</dd></div>
+                  {% if el.region %}<div><dt>Region</dt><dd>{{ el.region }}</dd></div>{% endif %}
+                  {% if el.css_path %}<div><dt>CSS path</dt><dd class="mono break">{{ el.css_path }}</dd></div>{% endif %}
+                  {% if el.xpath %}<div><dt>XPath</dt><dd class="mono break">{{ el.xpath }}</dd></div>{% endif %}
+                  {% for name, value in el.attributes | dictsort %}<div><dt class="mono">{{ name }}</dt><dd class="mono break">{{ value }}</dd></div>{% endfor %}
+                </dl>
+              </details>
+              <p class="el-page small">
+                {% set source_page = el.frame_url or f.page_url %}
+                From page {% if source_page is web_address %}<a href="{{ source_page }}" target="_blank" rel="noopener noreferrer" class="break">{{ source_page }}</a>{% else %}<span class="break">{{ source_page }}</span>{% endif %}
+                {% if el.element_id in f.boxed %}
+                <br><a href="#box-{{ el.element_id }}" class="show-box" data-element-id="{{ el.element_id }}">Show on {{ "screenshot" if f.has_screenshot else "layout" }}</a>
+                {% elif f.has_screenshot %}
+                <br><span class="muted">Not on the screenshot</span>
+                {% endif %}
+              </p>
+            </td>
+            <td class="col-locators">
+              {% if el.locators %}
+                {{ locator_card(el.locators[0]) }}
+                {% if el.locators | length > 1 %}
+                <details class="more-locators">
+                  <summary>{{ chevron() }} All {{ el.locators | length }} ranked locators</summary>
+                  <ol>
+                    {% for loc in el.locators %}<li>{{ locator_card(loc, show_reason=true) }}</li>{% endfor %}
+                  </ol>
+                </details>
+                {% endif %}
+              {% else %}
+                <span class="bad-text">{{ icon("circle-alert", 14) }} No locator found</span>
+              {% endif %}
+            </td>
+            <td class="col-notes">
+              <ul class="notes">
+                {% for warning in el.warnings %}
+                <li class="note note-warn">{{ icon("triangle-alert", 14, "note-icon") }} <span>{{ warning }}</span></li>
+                {% endfor %}
+                {% for issue in f.a11y.get(el.element_id, []) %}
+                <li class="note note-a11y">{{ icon("accessibility", 14, "note-icon") }} <span><span class="note-tag">Accessibility</span> {{ issue.message }}</span></li>
+                {% endfor %}
+                {% for item in f.quarantined.get(el.element_id, []) %}
+                <li class="note note-bad">{{ icon("shield-alert", 14, "note-icon") }} <span><span class="note-tag">Data only</span> <a href="#quarantine-{{ item.quarantine_id }}">{{ item.quarantine_id }}</a>: instruction-like text, withheld from the model</span></li>
+                {% endfor %}
+                {% for flag in f.flags.get(el.element_id, []) %}
+                <li class="note note-warn">{{ icon("shield-alert", 14, "note-icon") }} <span><a href="#flag-{{ flag.flag_id }}">{{ flag.flag_id }}</a>: {{ flag.score | classifier_flag }}, not withheld</span></li>
+                {% endfor %}
+              </ul>
+              {% if not el.warnings and not f.a11y.get(el.element_id) and not f.quarantined.get(el.element_id) and not f.flags.get(el.element_id) %}<span class="muted">No warnings</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No element matches these filters.</p>
+    {% endif %}
+    <noscript><div class="form-actions"><button type="submit" class="btn btn-secondary">Save selection</button></div></noscript>
+  </form>
+</div>

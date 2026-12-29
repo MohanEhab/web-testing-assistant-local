@@ -1,0 +1,2 @@
+{% if candidate.matched %}<p class="small">Matched</p><ul class="detail-list small">{% for line in candidate.matched %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+{% if candidate.changed %}<p class="small">Changed</p><ul class="detail-list small maint-change">{% for line in candidate.changed %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}

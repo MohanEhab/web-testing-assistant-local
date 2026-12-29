@@ -1,0 +1,31 @@
+<div id="native-email-choice"{% if refresh_native_choice | default(false) %} hx-swap-oob="true"{% endif %}>
+  {% if native_choice %}
+  <h3>Check the email field without signing in</h3>
+  <p>For a general email format test, you can use the browser's built-in check. The assistant does not search the web for a universal regex. A site may have additional rules.</p>
+  {% if native_choice.unknown_outcome %}<p>The successful sign-in result is still unverified. You can continue with a field-only test.</p>{% endif %}
+  <p>This changes the goal to check how the browser classifies entries in {{ native_choice.label }} ({{ native_choice.element_id }}).
+    The test leaves Sign in untouched. It will not check a redirect, account access, or a message after submission.</p>
+  <p><strong>New goal</strong> {{ native_choice.goal }}</p>
+  {% if native_choice.samples | default([]) %}
+  <ul>
+    {% for sample in native_choice.samples %}
+    <li><code>{{ sample.value }}</code> — expect {{ "valid" if sample.category == "well-formed" else "invalid" }}
+      ({{ "your example" if sample.supplied else "suggested example" }})</li>
+    {% endfor %}
+  </ul>
+  <p>Use this new goal and select only the email field. The app will prepare these {{ native_choice.samples | length }}
+    cases locally for review. No new model call, approval or test run. Earlier plans and answers stay in history.</p>
+  <form method="post" action="/ui/inspections/{{ scope_inspection_id }}/calls/{{ scope_call_id }}/native-email-plan">
+    <input type="hidden" name="reviewed_goal" value="{{ native_choice.goal }}">
+    <button class="btn {{ 'btn-secondary' if secondary_choice | default(false) else 'btn-primary' }}">Review field-only test cases</button>
+  </form>
+  <p class="help">Want to change the examples first? The next button saves only the new goal.
+    Edit it on the inspection page, then ask the model for a plan.</p>
+  {% endif %}
+  <form method="post" action="/ui/inspections/{{ scope_inspection_id }}/calls/{{ scope_call_id }}/native-email">
+    <input type="hidden" name="reviewed_goal" value="{{ native_choice.goal }}">
+    <button class="btn btn-secondary">Check email format before submission only</button>
+  </form>
+  <p class="help">This saves the new goal and selects only the email field. You can then propose a plan. Earlier plans and answers stay in history.</p>
+  {% endif %}
+</div>

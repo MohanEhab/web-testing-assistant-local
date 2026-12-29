@@ -1,0 +1,21 @@
+{# The accessibility panel (extra 6.6): the issues the inspector found, each linked to its element. #}
+{% from "partials/macros.html" import icon %}
+{% set issues = inspection.a11y_issues %}
+{% set displayed_ids = findings.rows | map(attribute="element_id") | list %}
+<section class="card panel panel-a11y" id="a11y" aria-labelledby="a11y-title">
+  <h2 id="a11y-title"><span class="panel-icon">{{ icon("accessibility") }}</span> Accessibility check</h2>
+  {% if issues %}
+  <p>{{ issues | length }} issue{{ "s" if issues | length != 1 }} found. Each one also makes a test harder to write against this page.</p>
+  <ul class="a11y-list">
+    {% for issue in issues %}
+    <li class="a11y-item">
+      <strong class="a11y-kind">{{ issue.kind | replace("_", " ") | capitalize }}</strong>
+      <span>{{ issue.message }}</span>
+      {% if issue.element_id %}<a class="small" data-finding-id="{{ issue.element_id }}" href="{% if issue.element_id not in displayed_ids %}/inspections/{{ inspection.inspection_id }}{% endif %}#finding-{{ issue.element_id }}">element {{ issue.element_id }}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-ok muted">{{ icon("circle-check", 16) }} No accessibility issues were found in this scope.</p>
+  {% endif %}
+</section>

@@ -1,0 +1,46 @@
+{# Live progress of an inspection. While it runs, htmx asks for this fragment again every second and
+   puts the answer in its place; the finished answer has no hx-trigger, so the polling stops. #}
+{% from "partials/macros.html" import chevron, icon %}
+{% set inspection = progress.inspection %}
+{% set running = inspection.status == "running" %}
+<section id="progress" class="card progress" aria-labelledby="progress-title"
+  {% if running %}hx-get="/ui/inspections/{{ inspection.inspection_id }}/progress" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
+  <h2 id="progress-title">
+    {% if progress.map_open %}Live map open in a separate Chromium window
+    {% elif running %}<span class="spinner" aria-hidden="true"></span> Inspecting the page
+    {% elif inspection.status == "failed" %}<span class="bad-text title-icon">{{ icon("circle-x") }}</span> The inspection failed
+    {% else %}<span class="ok-text title-icon">{{ icon("circle-check") }}</span> The inspection finished{% endif %}
+  </h2>
+  {% if progress.map_open %}
+  <p role="status">Switch to the Chromium window showing the inspected site. On Windows, use Alt+Tab if it opened behind this page. You can finish the map from either window.</p>
+  {% if inspection.parent_inspection_id %}<p><a href="/inspections/{{ inspection.parent_inspection_id }}#element-map" target="_blank" rel="noopener">View the original inspection map in another tab</a></p>{% endif %}
+  <form method="post" action="/ui/inspections/{{ inspection.inspection_id }}/finish-live-map">
+    <button type="submit" class="btn btn-primary">Finish map and view findings</button>
+  </form>
+  {% endif %}
+  <ol class="steps">
+    {% for step in progress.steps %}
+    <li class="step step-{{ step.state }}">
+      <span class="step-mark" aria-hidden="true">{% if step.state == "done" %}{{ icon("check", 12) }}{% elif step.state == "failed" %}{{ icon("x", 12) }}{% elif step.state == "current" %}{{ icon("circle-dot", 12) }}{% else %}{{ loop.index }}{% endif %}</span>
+      <span>{{ step.label }}</span>
+      <span class="visually-hidden">({{ step.state }})</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {# A failed inspection reloads as a full page, whose banner states the reason once. Here the latest
+     message is left out and the log stays closed, so the reason is not repeated; the log keeps it. #}
+  {% set failed = inspection.status == "failed" %}
+  {% if progress.latest and not failed %}
+  <p class="progress-latest" aria-live="polite">{{ progress.latest.message }}</p>
+  {% endif %}
+  {% if progress.lines %}
+  <details class="log" {% if not running and not failed %}open{% endif %}>
+    <summary>{{ chevron() }} Progress log ({{ progress.lines | length }} lines)</summary>
+    <ol class="log-lines">
+      {% for line in progress.lines %}
+      <li><span class="muted">{{ line.at | when(false) }}</span> <span class="pill pill-plain">{{ line.step }}</span> {{ line.message }}</li>
+      {% endfor %}
+    </ol>
+  </details>
+  {% endif %}
+</section>

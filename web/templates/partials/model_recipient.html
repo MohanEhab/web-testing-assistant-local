@@ -1,0 +1,5 @@
+<input type="hidden" name="reviewed_provider" value="{{ config.get('provider_identity') or config.get('provider', '') }}">
+<input type="hidden" name="reviewed_model" value="{{ config.get('model', '') }}">
+{% if config.get("provider") == "openai-compatible" %}
+<p class="help">Model recipient: {{ config.get("recipient") }} ({{ config.get("model") }}).</p>
+{% endif %}

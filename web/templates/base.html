@@ -1,0 +1,70 @@
+{% from "partials/macros.html" import icon %}
+{% from "partials/workflow.html" import workflow %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# htmx swaps answers with status 200 to 399, and also 422 so a form can show what to fix. #}
+  <meta name="htmx-config" content='{"responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "422", "swap": true}, {"code": "[45]..", "swap": false, "error": true}]}'>
+  <title>{% block title %}Web Testing Assistant{% endblock %} | Web Testing Assistant</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/plan.css">
+  <link rel="stylesheet" href="/static/runs.css">
+  <link rel="stylesheet" href="/static/maintenance.css">
+  <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="/static/map.js" defer></script>
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path d="M2 7V4a2 2 0 0 1 2-2h3M13 2h3a2 2 0 0 1 2 2v3M18 13v3a2 2 0 0 1-2 2h-3M7 18H4a2 2 0 0 1-2-2v-3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+          <rect class="brand-dot" x="7" y="7" width="6" height="6" rx="1.5" fill="currentColor"/>
+        </svg>
+        <span class="brand-name">Web Testing Assistant</span>
+      </a>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="/" {% if active == "home" %}aria-current="page"{% endif %}>Inspections</a></li>
+          <li><a href="/compare" {% if active == "compare" %}aria-current="page"{% endif %}>Compare</a></li>
+          <li><a href="/usage" {% if active == "usage" %}aria-current="page"{% endif %}>Usage and limits</a></li>
+          <li><a href="/docs">API docs</a></li>
+          {# Phase 2 links (the test runs page); renders nothing until the partial exists. #}
+          {% include "partials/nav_phase2.html" ignore missing %}
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    {% if config.get("model") %}
+    <div class="banner model-mode"><span>
+      {% if config.get("provider") == "offline" %}
+        <strong>Offline practice</strong> · Simulated model answers
+      {% else %}
+        <strong class="mono">{{ config.get("model") }}</strong> ·
+        {% if config.get("key_configured") %}
+          {% if config.get("demo_mode") != "replay_only" %}Live AI enabled · {% endif %}API key set
+        {% elif config.get("local_endpoint") %}
+          Local provider endpoint
+        {% else %}
+          <strong class="bad-text">{{ icon("circle-alert", 14) }} No API key</strong>
+        {% endif %}
+      {% endif %}
+      {% if config.get("demo_mode") == "replay_only" %} · Safe demo mode: replays saved answers{% endif %}
+    </span></div>
+    {% endif %}
+    {% if config.get("provider") == "openai-compatible" %}
+    <div class="banner"><span>Model requests send their reviewed inputs to <strong>{{ config.get("recipient") }}</strong> using <strong>{{ config.get("model") }}</strong>.</span></div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <p>Human-in-the-Loop Web Testing Assistant. Text from inspected pages is shown as data and never followed as instructions.</p>
+  </footer>
+</body>
+</html>

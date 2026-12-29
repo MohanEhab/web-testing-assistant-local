@@ -1,0 +1,32 @@
+{% macro location(path, line) %}
+{% if path in file_numbers and line > 0 %}<a href="#file-{{ file_numbers[path] }}-line-{{ line }}">{{ path }}:{{ line }}</a>{% else %}{{ path }}{% if line > 0 %}:{{ line }}{% endif %}{% endif %}
+{% endmacro %}
+<section class="card" id="code-checks">
+  <h2>Checks before running</h2>
+  {% if check.ok %}
+    <p class="ok-text">Ready to run: syntax, locators, uniqueness and intent checks passed.</p>
+  {% else %}
+    <p class="bad-text">Blocked: correct the problems below before approving a run.</p>
+  {% endif %}
+  <div class="case-review">
+  <div>
+  <h3>Pre-run report</h3>
+  {% if check.prerun.issues %}
+    <ul>
+    {% for issue in check.prerun.issues %}
+      <li><strong>{{ issue.rule }}</strong> ({{ issue.severity }}) — {{ location(issue.path, issue.line) }}: {{ issue.message }}</li>
+    {% endfor %}
+    </ul>
+  {% else %}<p>No pre-run problems.</p>{% endif %}
+  </div><div>
+  <h3>Intent report</h3>
+  {% if check.intent.issues %}
+    <ul>
+    {% for issue in check.intent.issues %}
+      <li><strong>{{ issue.problem | replace("_", " ") }}</strong>, {{ issue.case_id }}{% if issue.found %} — {{ location(issue.found.path, issue.found.line) }}{% endif %}: {{ issue.message }}</li>
+    {% endfor %}
+    </ul>
+  {% else %}<p>No intent problems; {{ check.intent.matched }} assertions matched.</p>{% endif %}
+  </div>
+  </div>
+</section>

@@ -1,0 +1,97 @@
+{% set entry = row.entry %}
+{% set proposal = row.proposal %}
+{% set action = '/ui/code/' ~ code_id ~ '/maintenance/' ~ report.report_id %}
+<section class="card drift-entry" aria-label="{{ entry.member }}">
+  <h2><code>{{ entry.member }}</code></h2>
+  {% set status = {'locator_broken':'Locator broken', 'ambiguous':'Ambiguous match', 'removed':'Removed'}[entry.status] %}
+  {% if entry.status == 'ambiguous' %}
+    {% if row.final %}
+      {% set status = 'Repair approved' if row.final.decision == 'approved' else 'Marked unrepairable' %}
+    {% elif current and row.pending %}
+      {% set status = 'Choice saved. Review and approve the repair.' %}
+    {% elif current and row.attempts | length < 2 %}
+      {% set status = 'Ambiguous: needs your choice' %}
+    {% endif %}
+  {% endif %}
+  <p><strong>{{ status }}</strong> &middot; Cases {{ entry.case_ids | join(', ') or 'none' }}</p>
+  {% if entry.status == 'ambiguous' and (row.final or row.pending) %}
+    <p class="help">Original comparison found multiple possible matches.
+    {% if proposal and (not row.final or row.final.decision == "approved") %}
+      {% set chosen = by_element.get(proposal.new_element_id) %}
+      Selected control <strong>{{ chosen.accessible_name if chosen else "" }} ({{ proposal.new_element_id }})</strong>.
+    {% endif %}</p>
+  {% endif %}
+  <p>Old locator <code class="expr">{{ entry.old_locator }}</code> &mdash; {% if entry.old_locator_match_count is none %}match count not checked{% else %}{{ entry.old_locator_match_count }} matches on the new page{% endif %}.</p>
+  {% if entry.evidence %}<ul class="detail-list">{% for line in entry.evidence %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+  {% if row.choices %}
+  <h3>Decision history</h3>
+  <ul class="detail-list">
+    {% for decision in row.choices %}
+    <li>{% for attempt in row.attempts if attempt.proposal_id == decision.proposal_id %}Attempt {{ attempt.attempt }}: <code class="expr">{{ attempt.new_locator }}</code> &mdash; {% endfor %}{{ decision.decision | capitalize }}{% if decision.reason %}: {{ decision.reason }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if proposal %}
+  <div class="repair-proposal">
+    <h3>Proposed repair, attempt {{ proposal.attempt }}</h3>
+    <p>New locator <code class="expr maint-change">{{ proposal.new_locator }}</code></p>
+    {% if row.selected %}<p>Candidate score: {{ "%.3f" | format(row.selected.score) }}</p>
+      {% with candidate = row.selected %}{% include 'partials/repair_candidates.html' %}{% endwith %}
+    {% endif %}
+    {% if proposal.intent.ok %}<p>{{ icon('check', 16) }} Only the locator changes; every step and assertion stays the same.</p>
+    {% else %}<p>{{ icon('circle-alert', 16) }} Advisory intent check: this change alone did not preserve every step or assertion.</p><ul>{% for issue in proposal.intent.issues %}<li>{{ issue.message }}</li>{% endfor %}</ul>
+    <p>You can still approve the proposed locator after reviewing its evidence. All approved repairs will be checked together; no repaired versions are saved if the combined intent check fails.</p>{% endif %}
+    {% if current and not row.final and row.pending %}
+      <form method="post" action="{{ action }}/decide">
+        <input type="hidden" name="proposal_id" value="{{ proposal.proposal_id }}">
+        <button class="btn btn-primary" name="decision" value="approved">Approve repair for {{ entry.member }}</button>
+      </form>
+      <details><summary>Refuse this proposal</summary>
+        <form method="post" action="{{ action }}/decide">
+          <input type="hidden" name="proposal_id" value="{{ proposal.proposal_id }}">
+          <label>Reason <textarea name="reason" required></textarea></label>
+          <button class="btn btn-secondary" name="decision" value="refused">Refuse</button>
+        </form>
+      </details>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if current and not row.final %}
+    {% if not row.pending and row.attempts | length < 2 %}
+      {% if entry.status == 'ambiguous' %}
+      <h3>Choose the replacement</h3>
+      <p>The candidates are equally plausible. Your choice is needed to preserve test intent.</p>
+      <form method="post" action="{{ action }}/choose">
+        <input type="hidden" name="member" value="{{ entry.member }}">
+        <fieldset class="field"><legend>Candidate</legend><div class="candidate-grid">
+        {% for candidate in entry.candidates %}
+          <div class="candidate">
+            {% set element = by_element.get(candidate.element_id) %}
+            <label class="tick"><input type="radio" name="choice" value="{{ candidate.element_id }}" required {% if candidate.element_id not in row.eligible %}disabled{% endif %}> <strong>{{ element.accessible_name if element else candidate.element_id }}</strong>{% if element %} ({{ element.attributes.get("id") or candidate.element_id }}){% endif %}</label>
+            {% if element %}<p>Role: {{ element.role or element.tag }}<br>ID: <code>{{ element.attributes.get('id', 'None') }}</code><br>Nearby text: {{ element.nearby_text or 'None' }}</p>{% endif %}
+            <p><code class="expr maint-change">{{ candidate.locator }}</code></p>
+            <p>Score: {{ "%.3f" | format(candidate.score) }}; {{ candidate.match_count }} {{ "match" if candidate.match_count == 1 else "matches" }}{% if candidate.element_id not in row.eligible %}; not eligible{% endif %}.</p>
+            {% include 'partials/repair_candidates.html' %}
+          </div>
+        {% endfor %}
+        </div><label class="tick"><input type="radio" name="choice" value="none" required> None of these</label></fieldset>
+        <div class="field"><label for="reason-{{ entry.member }}">Reason (required for none of these)</label><textarea id="reason-{{ entry.member }}" name="reason"></textarea></div>
+        <button class="btn btn-primary">Submit choice</button>
+      </form>
+      {% elif entry.status == 'locator_broken' %}
+      <form method="post" action="{{ action }}/choose">
+        <input type="hidden" name="member" value="{{ entry.member }}">
+        <button class="btn btn-secondary" name="choice" value="clear">Propose repair</button>
+      </form>
+      {% endif %}
+    {% endif %}
+    {% if row.attempts | length >= 2 and not row.pending %}<p>Two repair attempts have been refused. Mark this member unrepairable.</p>{% endif %}
+    <details><summary>Cannot be repaired</summary>
+      <form method="post" action="{{ action }}/choose">
+        <input type="hidden" name="member" value="{{ entry.member }}">
+        <label>Reason <textarea name="reason" required></textarea></label>
+        <button class="btn btn-secondary" name="choice" value="none">Cannot be repaired</button>
+      </form>
+    </details>
+  {% endif %}
+</section>

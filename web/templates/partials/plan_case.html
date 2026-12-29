@@ -1,0 +1,80 @@
+{% macro element_name(id) %}
+  {% if id %}
+    {% set element = elements.get(id) %}
+    {% if element %}{{ element.accessible_name or "(no name)" }} ({{ element.role or element.tag }}, {{ id }}){% else %}Unknown element {{ id }}{% endif %}
+  {% endif %}
+{% endmacro %}
+<section class="card plan-case" id="case-{{ case.case_id }}">
+  <h2><span class="mono">{{ case.case_id }}</span> <span>{{ case.name }}</span></h2>
+  {% if case.case_id in changes %}<p class="plan-change">{{ change_label }}</p>{% endif %}
+  {% if case.intent != case.name %}<p>{{ case.intent }}</p>{% endif %}
+  <div class="case-review">
+  <div>
+  <h3>Steps</h3>
+  <ol>
+    {% for step in case.steps %}
+      <li>{{ step.action }} {{ element_name(step.element_id) }} {% if step.value is not none %}<code>{{ step.value }}</code>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  </div>
+  <div>
+  <h3>Expected results</h3>
+  {% if case.case_id in blocked_submits %}
+    <p>The test clicks the submit button and checks that the browser rejects this email.
+      It must observe an invalid event on the email field and no form submission, navigation or data request
+      during the click. The browser warning may be absent from the screenshot.</p>
+  {% endif %}
+  <ul class="plan-result-list">
+    {% for result in case.expected_results %}
+      <li id="result-{{ case.case_id }}-{{ loop.index0 }}" tabindex="-1">
+        <strong>{{ result.kind | replace("_", " ") }}</strong> {{ element_name(result.element_id) }} {{ result.expected }}
+        {% if result.basis == "observed" %}
+          <p class="small muted">{% if result.source == "requirement" %}From your requirement{% else %}Observed on the page{% endif %}: {{ result.evidence }}</p>
+        {% else %}
+          <p>Assumption, {% if result.answer %}{{ result.answer }}{% else %}needs your answer{% endif %}: {{ result.question }}</p>
+          {% if latest and result.answer == "rejected" %}
+            <p role="status">You rejected this expected result. Edit the expected result below and save the case, or strike this case. Approval is blocked until you resolve it.</p>
+          {% endif %}
+          {% if latest %}
+            <form class="form-actions" method="post" action="/ui/plans/{{ plan.plan_id }}/cases/{{ case.case_id }}/answer">
+              <input type="hidden" name="version" value="{{ saved.version }}">
+              <input type="hidden" name="result_index" value="{{ loop.index0 }}">
+              <button type="submit" class="btn btn-secondary" name="answer" value="confirmed" aria-pressed="{{ 'true' if result.answer == 'confirmed' else 'false' }}" {% if result.answer == "confirmed" %}disabled{% endif %}>Confirm</button>
+              <button type="submit" class="btn btn-secondary" name="answer" value="rejected" aria-pressed="{{ 'true' if result.answer == 'rejected' else 'false' }}" {% if result.answer == "rejected" %}disabled{% endif %}>Reject</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  </div>
+  </div>
+  {% set notes = review_notes.get(case.case_id, case.grounding_notes) if review_notes is defined else case.grounding_notes %}
+  {% if notes %}<p class="bad-text">Blocks approval:</p><ul>{% for note in notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
+  {% if latest %}
+    {% if result_groups %}
+      <form method="post" action="/ui/plans/{{ plan.plan_id }}/cases/{{ case.case_id }}/result-group">
+        <input type="hidden" name="version" value="{{ saved.version }}">
+        <label for="marker-{{ case.case_id }}">What appears once per result?</label>
+        <select id="marker-{{ case.case_id }}" name="marker" required>
+          <option value="">Choose a repeated label</option>
+          {% for marker in result_groups.values() %}
+            <option value="{{ marker.element_id }}">{{ marker.label }} ({{ marker.initial }} matches, starting at {{ marker.element_id }})</option>
+          {% endfor %}
+        </select>
+        <p>Count every matching label after the steps. Choose a label that disappears when the list is empty. This replaces any existing zero-count checks in this case. Confirm the choice before approval.</p>
+        <p class="help">Avoid labels from adverts or navigation. If you later request an AI revision, include the marker in your selected controls first, or set it again here on the revised plan.</p>
+        <button type="submit" class="btn btn-secondary">Set zero-count check</button>
+      </form>
+    {% endif %}
+    {% include "partials/plan_case_form.html" %}
+    <details><summary>Strike {{ case.case_id }}</summary>
+      <form method="post" action="/ui/plans/{{ plan.plan_id }}/cases/{{ case.case_id }}/strike">
+        <input type="hidden" name="version" value="{{ saved.version }}">
+        <label for="strike-{{ case.case_id }}">Reason</label>
+        <input id="strike-{{ case.case_id }}" name="reason" required>
+        <button class="btn btn-secondary">Strike case</button>
+      </form>
+    </details>
+  {% endif %}
+</section>

@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import call_badge %}
+{% block title %}Test plan{% endblock %}
+{% block head_extra %}{% if plan is defined or failed_calls %}<script src="/static/plan.js" defer></script>{% endif %}{% endblock %}
+{% block content %}
+{% if inspection_list is defined %}
+  {{ workflow('Plan', inspect='/inspections/' ~ inspection.inspection_id) }}
+  <p><a href="/inspections/{{ inspection.inspection_id }}">Return to inspection</a></p>
+  <div hidden id="plan-panel-reader" hx-get="/ui/inspections/{{ inspection.inspection_id }}/plans"
+       hx-trigger="phase2-state-changed from:body" hx-target="#test-plan-section" hx-swap="outerHTML"></div>
+  {% include "partials/inspection_phase2.html" %}
+{% elif local_error is defined %}
+  <div class="page-head"><h1>Local build stopped</h1></div>
+  <section class="card">
+    <p role="alert">{{ local_error }}</p>
+    <a href="/plans/{{ retry_plan }}#plan-approval-title">Review the latest plan</a>
+  </section>
+{% elif failed_calls %}
+  {{ workflow('Code' if retry_plan and not retry_version | default(none) else 'Plan',
+      inspect='/inspections/' ~ inspection_id if inspection_id else '') }}
+  <div class="page-head"><h1>No usable model answer</h1></div>
+  <section class="card">
+    {% for call in failed_calls %}
+      {% if call.purpose == "case_plan" and call.error and call.error.startswith("model not available: no answer in time") %}
+        <p role="alert">The model took too long to return a test plan.</p>
+        <p>The app stopped waiting. Check <a href="/usage">Usage and limits</a> before retrying. Both requests may count toward your quota.</p>
+        <details><summary>Technical details</summary><p>{{ call.error }}</p></details>
+      {% else %}
+        <p>{{ call_badge(call) }} {{ call.refusal_reason or call.error or "No usable answer was returned." }}</p>
+      {% endif %}
+      {% if call.purpose == "codegen" %}{% include "partials/code_framing_receipt.html" %}{% endif %}
+    {% endfor %}
+    {% if retry_plan and retry_version | default(none) %}
+      <p>No new plan was created. The previous plan is unchanged.{% if has_saved_answers %} Your answers are saved.{% endif %}</p>
+      <p><a href="/plans/{{ retry_plan }}{% if has_saved_answers %}#plan-questions{% endif %}">Review the plan{% if has_saved_answers %} and saved answers{% endif %}</a></p>
+      {% include "partials/screen_disclosure.html" %}
+      <p class="help">Retrying sends a fresh request with your saved goal, answers and eligible evidence from the selected controls.</p>
+      {% include "partials/proposal_review.html" %}
+      <form method="post" action="/ui/inspections/{{ inspection_id }}/plans">
+        {% include "partials/model_recipient.html" %}
+        <input type="hidden" name="proposal_plan" value="{{ retry_plan }}">
+        <input type="hidden" name="version" value="{{ retry_version }}">
+        <button type="submit" class="btn btn-primary">{% if has_saved_answers %}Retry with saved answers{% else %}Retry proposal{% endif %}</button>
+      </form>
+    {% elif retry_plan %}
+      <p>No code was created. Your plan and its approval history are saved. You can return to the current version without inspecting the page again.</p>
+      <p><a class="btn btn-primary" href="/plans/{{ retry_plan }}#plan-approval-title">Return to plan</a></p>
+      <p class="help">If the model was unavailable, return to the approved plan. Choose Generate test code to retry, or open Model unavailable? to build locally without a model request. A retry may count toward your quota.</p>
+    {% else %}<a href="/inspections/{{ inspection_id }}">Return to inspection</a>{% endif %}
+    {% if inspection_id and (not retry_plan or retry_version | default(none)) %}
+      <p><a href="/inspections/{{ inspection_id }}/scenarios">Business scenarios</a> · Write and preview cases locally without a model request.</p>
+    {% endif %}
+  </section>
+{% else %}
+  {{ workflow('Plan', inspect='/inspections/' ~ plan.inspection_id, code='#plan-approval-title' if approval else '') }}
+  <div class="page-head plan-head">
+    <p><a href="/inspections/{{ plan.inspection_id }}">Inspection</a> / Test plan</p>
+    <div class="review-heading">
+      <h1>Test plan, version {{ saved.version }}</h1>
+      <a href="/versions/{{ plan.plan_id }}">Version history</a>
+    </div>
+    {% if earlier_draft %}
+      <p>This follow-up is a separate plan. Each plan starts at version 1 and has its own approval history.
+        <a href="/plans/{{ earlier_draft.subject_id }}?version={{ earlier_draft.version }}">Earlier draft, version {{ earlier_draft.version }}</a></p>
+    {% endif %}
+    {% if saved.version > 1 %}
+      <p>Changes to this plan · <a href="/versions/{{ plan.plan_id }}?from_version={{ saved.version - 1 }}&amp;to_version={{ saved.version }}">Compare with version {{ saved.version - 1 }}</a></p>
+    {% endif %}
+    {% if latest %}
+      {% if approval %}<p class="ok-text" role="status">Approved. <a href="#plan-approval-title">Go to code generation</a></p>
+      {% elif blockers %}<p role="status">This draft is saved. <a href="#plan-approval-title">See what needs your attention before approval</a></p>
+      {% else %}<p>Review the cases below, then <a href="#plan-approval-title">approve this version</a>.</p>{% endif %}
+    {% endif %}
+    {% if reused_proposal %}
+      <p class="banner banner-info" role="status"><span>Reused a cached proposal.
+        {% if reused_proposal.attempt == 2 %}The correction came from a saved review. Check usage for the original proposal attempt.
+        {% elif reused_proposal.provider_attempts == 0 %}No new model request was sent.
+        {% elif reused_proposal.provider_attempts %}The provider was contacted before using the saved answer.
+        {% else %}The provider attempt count is unavailable.{% endif %}
+        <a href="/usage">Usage and limits</a></span></p>
+    {% endif %}
+    {% if latest and not active_cases and saved.version == 1 and not start_state_note | default('') %}
+      {% set already_answered = prior_answers | default({}) %}
+      {% set repeated_questions = plan.clarifying_questions and already_answered | length == plan.clarifying_questions | length %}
+      <div class="notice">
+        <strong>No test cases in this draft.</strong>
+        {% if question_source and plan.clarifying_questions and not repeated_questions %}
+          <a href="#plan-questions">Review the questions</a> and save your answers before requesting a new draft.
+        {% elif repeated_questions %}
+          These questions already have answers.
+          {% if config.get('provider') == 'offline' %}Submitting the same answers again can return the same empty draft.{% endif %}
+          <a href="/inspections/{{ plan.inspection_id }}#goal">Change the goal or selection</a> to specify the action and exact expected result.
+        {% else %}
+          <a href="/inspections/{{ plan.inspection_id }}#goal">Check the goal and controls</a> to specify the action and exact expected result.
+        {% endif %}
+        <p><a class="btn btn-secondary btn-small" href="/inspections/{{ plan.inspection_id }}/scenarios">Business scenarios</a>
+        Write the steps and checks yourself using the inspected controls.</p>
+      </div>
+    {% endif %}
+    <p class="lede">{{ plan.goal }}</p>
+    {% if saved.note and (saved.origin in ("feedback_revision", "model") or (saved.origin == "tester_edit" and saved.version == 1)) %}<p>{{ saved.note }}</p>{% endif %}
+    {% if active_cases %}
+    <nav class="section-links" aria-label="Plan review">
+      {% for item in active_cases %}<a href="#case-{{ item.case_id }}">Case {{ item.case_id }}</a>{% endfor %}
+      {% if can_request_edit %}<a href="#request-edit">Request a revision</a>{% endif %}
+      <a href="#plan-approval-title">Plan approval</a>
+    </nav>
+    {% endif %}
+    {% if not latest %}<p>Historical version. <a href="/plans/{{ plan.plan_id }}">Review latest version</a>.</p>{% endif %}
+  </div>
+  {% if latest and active_cases and not start_state_note %}
+    {% if count_issue %}
+      <section class="card" aria-label="Case count">
+        <strong>{{ count_issue }}</strong>
+        {% if requested_total > 8 %}
+          <p>One proposal supports up to eight cases. <a href="/inspections/{{ plan.inspection_id }}#goal">Split the goal into smaller groups</a>.</p>
+        {% elif can_retry_proposal %}
+          <p>Request a new draft with the saved goal, controls and answers. This keeps the old draft in history. It does not approve or run tests.</p>
+          <form method="post" action="/ui/inspections/{{ plan.inspection_id }}/plans" data-saved-plan>
+            {% include "partials/model_recipient.html" %}
+            <input type="hidden" name="proposal_plan" value="{{ plan.plan_id }}">
+            <input type="hidden" name="version" value="{{ saved.version }}">
+            <button class="btn btn-primary">Propose {{ requested_total }} cases in a fresh draft</button>
+          </form>
+          {% include "partials/proposal_review.html" %}
+        {% else %}
+          <p><a href="/inspections/{{ plan.inspection_id }}#goal">Review the saved goal and answers</a> and propose a new plan. This draft stays in history.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+    {% if repair_cases %}
+      <section class="card" aria-labelledby="confirm-block-title">
+        <h2 id="confirm-block-title">Should the browser block submission when you click?</h2>
+        <p>In {{ repair_cases | join(", ") }}, the plan checks whether the email is invalid. That alone cannot show whether the form was submitted.</p>
+        <p>Confirm this requirement to check that the click triggers native email validation and the form does not submit. Other cases and inputs stay the same.</p>
+        <form method="post" action="/ui/plans/{{ plan.plan_id }}/confirm-block">
+          <input type="hidden" name="version" value="{{ saved.version }}">
+          <button class="btn btn-primary">Check that the browser blocks submission</button>
+        </form>
+        <p class="help">Creates a draft for review without a model call or test run.</p>
+      </section>
+    {% endif %}
+  {% endif %}
+  {% if field_plan %}
+    <section class="card" role="status">{% include "partials/saved_field_plan.html" %}</section>
+  {% endif %}
+  {% include "partials/plan_questions.html" %}
+  {% for case in active_cases %}
+    {% include "partials/plan_case.html" %}
+  {% endfor %}
+  {% for case in plan.cases if case.status == "struck" %}
+    <details class="card"><summary>{{ case.case_id }} {{ case.name }} — struck</summary>{% if case.case_id in changes %}<p class="plan-change">{{ change_label }}</p>{% endif %}<p>{{ case.struck_reason }}</p></details>
+  {% endfor %}
+  {% if can_request_edit %}
+    <section class="card" aria-labelledby="draft-edit-title" id="request-edit">
+      <h2 id="draft-edit-title">Tell the AI what to change</h2>
+      {% if edit_error %}<p class="notice" role="alert">No edit was saved. {{ edit_error }}</p>{% endif %}
+      <form method="post" action="/ui/plans/{{ plan.plan_id }}/request-edit#request-edit">
+        {% include "partials/model_recipient.html" %}
+        <input type="hidden" name="version" value="{{ saved.version }}">
+        <label for="edit-target">Edit</label>
+        <select id="edit-target" name="target" required>
+          {% if draft_target != "all" and draft_target not in (active_cases | map(attribute="case_id") | list) %}
+            <option value="" selected disabled>That case is no longer active. Choose a target.</option>
+          {% endif %}
+          <option value="all">All active cases</option>
+          {% for case in active_cases %}<option value="{{ case.case_id }}"{% if draft_target == case.case_id %} selected{% endif %}>{{ case.case_id }} · {{ case.name }}</option>{% endfor %}
+        </select>
+        <label for="edit-instructions">What should happen instead?</label>
+        <textarea id="edit-instructions" name="instructions" rows="3" maxlength="2000" required
+          placeholder="For example, click Login after filling both fields. Check the error message after the click.">{{ draft_text }}</textarea>
+        <p id="pending-instructions" role="status" hidden>Approval and code generation are paused while you have unsent instructions. Send them or clear them to review the saved draft.</p>
+        <button type="button" id="clear-instructions" class="btn btn-secondary" hidden>Clear AI instructions</button>
+        <p class="help">Edit steps, inputs or expected results in existing cases. To change the number of cases, controls or goal, <a href="/inspections/{{ plan.inspection_id }}#goal">return to the inspection</a> and propose a new plan.</p>
+        <details><summary>What goes to the model?</summary>
+          <p>The goal, selected page details, targeted cases with test inputs and your instructions go to {{ config.get('model') or 'the configured model' }}. Use fictional data only.</p>
+          {% include "partials/screen_disclosure.html" %}
+        </details>
+        {% if plan.clarifying_questions %}<p class="help">Editing cases keeps your open questions. Save your answers and propose again to resolve them.</p>{% endif %}
+        <p id="pending-plan-edits" role="status" hidden>Save or undo your manual edits and answers before requesting a revision.</p>
+        <button class="btn btn-primary">Ask AI to revise</button>
+        <span class="draft-progress" role="status">Waiting for the model. Keep this tab open.</span>
+        <span class="help">Creates a draft only. You still approve and run it.</span>
+      </form>
+    </section>
+  {% elif edit_error %}
+    <section class="card" id="request-edit">
+      <p class="notice" role="alert">No edit was saved. {{ edit_error }}</p>
+      <label for="edit-instructions">Your unsaved instructions</label>
+      <textarea id="edit-instructions" readonly>{{ draft_text }}</textarea>
+    </section>
+  {% endif %}
+  <section class="card approval-card" aria-labelledby="plan-approval-title">
+    <h2 id="plan-approval-title">Plan approval</h2>
+    <p id="unsaved-plan" role="status" hidden>Save or undo pending changes to cases and answers.
+      Send or clear any AI instructions before approving or building code.</p>
+    {% if approval %}
+      <p>Version {{ saved.version }} approved.</p>
+      {% include "partials/screen_disclosure.html" %}
+      <form method="post" action="/ui/plans/{{ plan.plan_id }}/generate" data-saved-plan>
+        {% include "partials/model_recipient.html" %}
+        <input type="hidden" name="version" value="{{ saved.version }}">
+        <button class="btn btn-primary">Generate test code</button>
+      </form>
+      <details>
+        <summary>Model unavailable? Build from this approved plan</summary>
+        <p>Use local Playwright templates for the approved steps, observed locators and expected results.
+           This makes no model call. The same code checks and separate run approval still apply.
+           {% if codes %}Earlier files stay in version history.{% endif %}</p>
+        <form method="post" action="/ui/plans/{{ plan.plan_id }}/local-code" data-saved-plan>
+          <input type="hidden" name="version" value="{{ saved.version }}">
+          <input type="hidden" name="previous_code_version" value="{{ codes[-1].version if codes else 0 }}">
+          <button class="btn btn-secondary">Build local test code</button>
+        </form>
+      </details>
+    {% elif latest %}
+      {% if blockers %}
+        <div id="approval-required" class="banner banner-info">
+          <div>
+            <strong>Before approval:</strong> Resolve the items below. Your inspection and saved answers are still available.
+            {% if can_request_edit %}<a href="#request-edit">Ask AI to correct the plan</a>{% endif %}
+            <ul>{% for note in blockers %}<li>{{ note }}</li>{% endfor %}</ul>
+            {% if start_state_note | default('') %}
+              <p><a href="/inspections/{{ plan.inspection_id }}#refine-url">Inspect another address</a></p>
+            {% endif %}
+            {% if not active_cases and saved.version > 1 %}
+              <p><a href="/versions/{{ plan.plan_id }}">Restore a version with active cases</a> to continue from an earlier draft. Your history is kept.</p>
+            {% endif %}
+            {% if question_source and not start_state_note %}
+              {% for question in plan.clarifying_questions %}
+                {% if loop.index0 not in deferred_questions and loop.index0 not in question_answers and loop.index0 not in prior_answers %}
+                  <p><a href="#question-{{ loop.index0 }}">Answer question {{ loop.index }}</a> · {{ question }}</p>
+                {% endif %}
+              {% endfor %}
+              {% if deferred_questions | length < plan.clarifying_questions | length and (question_answers or prior_answers) %}
+                <p><a href="#propose-answers">Review and propose with saved answers</a>. This creates a separate plan.</p>
+              {% elif deferred_questions %}
+                <p><a href="#plan-questions">Review the unknown outcome</a> or revise the goal to test a known result.</p>
+              {% endif %}
+            {% elif plan.clarifying_questions and not start_state_note %}
+              <p>The saved goal or selection changed, or the original questions are unavailable. Choose <strong>Propose test cases</strong> in the current inspection.</p>
+            {% endif %}
+            {% for item in active_cases %}
+              {% if review_notes.get(item.case_id) %}
+                <p><a href="#case-{{ item.case_id }}">Review {{ item.case_id }} and its expected results</a>. Choose Edit to correct the case.</p>
+              {% endif %}
+              {% for result in item.expected_results %}
+                {% if result.basis == "assumption" and result.answer != "confirmed" %}
+                  <p><a href="#result-{{ item.case_id }}-{{ loop.index0 }}">{{ "Correct" if result.answer == "rejected" else "Answer" }} {{ item.case_id }} · result {{ loop.index }}</a> · {{ result.question }}</p>
+                {% endif %}
+              {% endfor %}
+            {% endfor %}
+            {% if native_choice and native_choice.samples %}
+              <p>Testing email format only? <a href="#native-email-choice">Review the field-only examples</a>. For a sign-in test, keep the submission and check its visible outcome.</p>
+            {% endif %}
+          </div>
+        </div>
+        {% if can_retry_proposal and not count_issue %}
+          <form method="post" action="/ui/inspections/{{ plan.inspection_id }}/plans">
+            {% include "partials/model_recipient.html" %}
+            <input type="hidden" name="proposal_plan" value="{{ plan.plan_id }}">
+            <input type="hidden" name="version" value="{{ saved.version }}">
+            <button class="btn btn-secondary">Try a fresh proposal</button>
+          </form>
+          <p class="help">Uses the same saved goal and controls. Your current draft stays in history.</p>
+          {% include "partials/proposal_review.html" %}
+        {% endif %}
+      {% endif %}
+      <form method="post" action="/ui/plans/{{ plan.plan_id }}/approve" data-saved-plan>
+        <input type="hidden" name="version" value="{{ saved.version }}">
+        <button class="btn btn-primary" {% if blockers %}disabled aria-describedby="approval-required"{% endif %}>Approve version {{ saved.version }} ({{ active_cases | length }} active case{% if active_cases | length != 1 %}s{% endif %})</button>
+        {% if blockers %}<a href="#approval-required">Why is approval disabled?</a>{% endif %}
+      </form>
+    {% endif %}
+    {% if latest and not start_state_note %}
+      <p><a href="/inspections/{{ plan.inspection_id }}#goal">Revise the whole plan</a> · Review the current goal, controls and saved answers. Save your changes, then choose <strong>Propose test cases</strong>. A separate plan needs its own approval. This plan stays in history.</p>
+      {% if active_cases %}<p class="help">For a single correction, choose Edit on the case. Strike excludes it with a reason. Each change saves a version that needs approval again.</p>{% endif %}
+      {% if can_retry_proposal and native_choice %}
+        {% set scope_call_id = proposal_source %}
+        {% set scope_inspection_id = plan.inspection_id %}
+        {% include "partials/plan_alternative.html" %}
+      {% endif %}
+    {% endif %}
+    {% for code in codes if code.content.plan_version == saved.version %}
+      <p><a href="/code/{{ code.subject_id }}?version={{ code.version }}">Review code, version {{ code.version }}</a></p>
+    {% endfor %}
+  </section>
+{% endif %}
+{% endblock %}

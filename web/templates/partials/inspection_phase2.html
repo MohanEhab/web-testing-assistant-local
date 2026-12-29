@@ -1,0 +1,45 @@
+{% from "partials/macros.html" import call_badge %}
+{% set plan_path = "/ui/inspections/" ~ inspection.inspection_id ~ "/plans" %}
+<section class="card" id="test-plan-section" aria-labelledby="test-plan-title" tabindex="-1">
+  <h2 id="test-plan-title">Test plan</h2>
+  {% if start_state_note | default('') %}
+    <p class="notice">
+      {% if inspection_list is defined %}{{ start_state_note }}{% else %}<a href="#start-state">This address prevents test generation.</a>{% endif %}
+      <a href="/inspections/{{ inspection.inspection_id }}#refine-url">Inspect another address</a>
+    </p>
+  {% elif inspection.status == "done" %}
+    <p><a href="/inspections/{{ inspection.inspection_id }}/scenarios">Business scenarios</a> · Write and preview your own cases locally without a model request.</p>
+  {% endif %}
+  {% if plan_summaries is defined %}
+    {% if plan_summaries %}
+      <ul>
+      {% for saved, approval in plan_summaries %}
+        <li><a href="/plans/{{ saved.subject_id }}">{{ saved.content.goal }}</a>, version {{ saved.version }} — {% if approval %}Approved{% else %}Not approved{% endif %}</li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No test plans yet.</p>
+    {% endif %}
+  {% else %}
+    <p><a href="{{ plan_path }}">View test plans and their approval state</a></p>
+  {% endif %}
+  <div id="plan-proposal-status" {% if failed_calls is undefined %}hx-preserve{% endif %}>
+    {% for call in failed_calls | default([]) %}
+      <p role="status"><strong>Last proposal attempt</strong> · {{ call_badge(call) }} {{ call.refusal_reason or call.error or "No usable answer was returned." }}. No plan was created by this attempt. Revise the goal if needed, then try Propose test cases again.</p>
+    {% endfor %}
+  </div>
+  <form method="post" action="{{ plan_path }}" hx-post="{{ plan_path }}" hx-target="#test-plan-section"
+        hx-swap="outerHTML" hx-include="#goal" hx-sync="#plan-panel-reader:replace" hx-disabled-elt="#propose-plan" hx-indicator="#plan-busy">
+    {% include "partials/model_recipient.html" %}
+    {% set ready = inspection.status == "done" and session.selected_element_ids and session.goal.strip() and not start_state_note | default('') %}
+    {% if not ready and not start_state_note | default('') %}
+      {% set source = "/inspections/" ~ inspection.inspection_id if inspection_list is defined else "" %}
+      <p class="help">{% if not session.selected_element_ids %}<a href="{{ source }}#findings-card">Select at least one element.</a> {% endif %}{% if not session.goal.strip() %}<a href="{{ source }}#goal">Save a test goal.</a>{% endif %}{% if inspection.status != "done" %}Finish the inspection first.{% endif %}</p>
+    {% endif %}
+    {% include "partials/screen_disclosure.html" %}
+    <p class="help">This proposal uses the goal and eligible evidence from your selected controls, including any selected hidden controls. The resulting plan needs your separate approval.</p>
+    {% include "partials/proposal_review.html" %}
+    <button id="propose-plan" class="btn btn-primary" {% if not ready %}disabled{% endif %}>Propose test cases</button>
+    <p id="plan-busy" class="busy htmx-indicator" role="status">Proposing test cases&hellip;</p>
+  </form>
+</section>

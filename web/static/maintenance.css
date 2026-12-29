@@ -1,0 +1,11 @@
+/* T10: the redline is reserved for changes; decisions are printed in words. */
+.maint-change { color: var(--redline); }
+.maint-error { color: var(--stop); }
+.repair-proposal { border-left: 2px solid var(--redline); padding-left: var(--space-4); margin-block: var(--space-4); }
+.candidate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-4); }
+.candidate { border-top: 1px solid var(--line); padding-top: var(--space-3); min-width: 0; overflow-wrap: anywhere; }
+.version-list { list-style: none; padding: 0; }
+.version-list > li { border-top: 1px solid var(--line); padding-block: var(--space-4); }
+.version-diff { overflow-x: auto; padding: var(--space-3); border: 1px solid var(--line); }
+.drift-entry code, .repair-proposal code { overflow-wrap: anywhere; }
+.drift-entry, .version-list { overflow-wrap: anywhere; }

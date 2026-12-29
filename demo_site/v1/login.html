@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paper Lantern Books - Sign in</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="index.html">
+        <img src="img/logo.svg" alt="" width="40" height="40">
+        <span>Paper Lantern Books</span>
+      </a>
+      <nav class="main-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="catalogue.html">Catalogue</a></li>
+          <li><a href="login.html" aria-current="page">Sign in</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </nav>
+      <p class="basket" id="basket-summary" aria-live="polite">Basket: 0 items</p>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="two-column wide-right">
+      <section class="panel" aria-labelledby="login-title">
+        <h1 id="login-title">Sign in</h1>
+        <p class="demo-note">Demo account: <strong>demo@paperlantern.test</strong> with password
+          <strong>lantern123</strong>. Any other details show an error. Nothing is sent or stored.</p>
+
+        <form id="login-form" method="post" action="login.html" novalidate>
+          <div class="field">
+            <label for="email">Email address</label>
+            <input type="email" id="email" name="email" autocomplete="username" required data-error="Enter your email address.">
+          </div>
+          <div class="field">
+            <input type="password" id="password" name="password" aria-label="Password" autocomplete="current-password" required data-error="Enter your password.">
+          </div>
+          <div class="field inline">
+            <input type="checkbox" id="remember-me" name="remember">
+            <label for="remember-me">Remember me</label>
+          </div>
+          <div class="form-actions">
+            <button type="submit">Sign in</button>
+            <a href="#forgot-password" id="forgot-password-link">Forgot password?</a>
+          </div>
+          <div class="form-messages" id="login-messages" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section aria-labelledby="why-title">
+        <h2 id="why-title">Why sign in?</h2>
+        <ul>
+          <li>See the books you ordered before.</li>
+          <li>Keep a wish list for birthdays.</li>
+          <li>Hear about readings in the shop.</li>
+        </ul>
+        <p>New here? <a href="contact.html">Ask us to open an account</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <nav class="footer-nav" aria-label="Footer">
+        <ul>
+          <li><a href="catalogue.html">Catalogue</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="#privacy">Privacy notice</a></li>
+          <li><a href="#top">Back to top</a></li>
+        </ul>
+      </nav>
+      <p class="small" id="privacy">Privacy notice: this is a demo site. Nothing you type is sent anywhere or stored.</p>
+      <p class="small">Paper Lantern Books is a fictional shop for web testing.</p>
+    </div>
+  </footer>
+</body>
+</html>

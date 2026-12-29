@@ -1,0 +1,4 @@
+{# The answer to an htmx request that failed: shown where the request's result would have gone. #}
+{% from "partials/macros.html" import icon %}
+<div class="banner banner-bad" role="alert"><span class="banner-icon">{{ icon("circle-x") }}</span>
+  <span><strong>{{ title }}.</strong> {{ message }}</span></div>

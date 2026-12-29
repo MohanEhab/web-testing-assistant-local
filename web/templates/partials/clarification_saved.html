@@ -1,0 +1,12 @@
+{# The answer to a saved clarification: the question again (in its own place), and the list of saved
+   answers under the goal, which htmx swaps in by its id (an out-of-band swap). #}
+{% include "partials/clarify_question.html" %}
+{% set oob = true %}
+{% include "partials/clarifications.html" %}
+{% if result.current | default(false) %}{% include "partials/explain_answers.html" %}{% endif %}
+{% include "partials/suggestion_next.html" %}
+{% set native_choice = result.native_choice | default(none) %}
+{% set scope_call_id = result.call.call_id %}
+{% set scope_inspection_id = result.inspection_id %}
+{% set refresh_native_choice = true %}
+{% include "partials/native_email_choice.html" %}

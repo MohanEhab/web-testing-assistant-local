@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import call_badge, grounding_badge, tokens %}
+{% block title %}Usage and limits{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Usage and limits</h1>
+</div>
+
+{% include "partials/project_usage.html" %}
+
+<section class="card" aria-labelledby="meter-title">
+  <h2 id="meter-title">Local usage and budgets</h2>
+  {% set compact = false %}
+  {% include "partials/meter.html" %}
+</section>
+
+{# Phase 2 usage (plan, code and test-run figures); renders nothing until the partial exists. #}
+{% include "partials/usage_phase2.html" ignore missing %}
+<section class="card" aria-labelledby="all-calls-title">
+  <h2 id="all-calls-title">Every model call</h2>
+  <p class="help">All dates, providers and models recorded by this app, newest first.</p>
+  {% if calls %}
+  <div class="table-scroll">
+    <table class="data-table">
+      <caption class="visually-hidden">Every model call, newest first</caption>
+      <thead>
+        <tr>
+          <th scope="col">Call</th><th scope="col">Kind</th><th scope="col" class="num">Asked about</th>
+          <th scope="col" class="num">Input</th><th scope="col" class="num">Output</th><th scope="col" class="num">Thinking</th><th scope="col" class="num">Total</th>
+          <th scope="col" class="num">Response time</th><th scope="col">Provider and model</th><th scope="col">Grounding</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for call in calls %}
+        <tr>
+          <td>
+            {% if call.purpose == "screen" %}
+            <a class="mono" href="/inspections/{{ call.inspection_id }}#quarantine">{{ call.call_id }}</a>
+            {% elif call.purpose == "suggest" %}
+            <a class="mono" href="/inspections/{{ call.inspection_id }}?call={{ call.call_id }}#model-result">{{ call.call_id }}</a>
+            {% elif call.call_id in artifact_links %}
+            <a class="mono" href="{{ artifact_links[call.call_id] }}">{{ call.call_id }}</a>
+            {% else %}
+            <span class="mono">{{ call.call_id }}</span>
+            {% endif %}
+            <br><span class="small muted nowrap">{{ call.created_at | when }}</span>
+          </td>
+          <td>{{ call_badge(call) }}{% if call.refusal_reason %}<span class="small muted cell-note">{{ call.refusal_reason }}</span>{% elif call.error %}<span class="small muted cell-note">{{ call.error }}</span>{% endif %}</td>
+          {# Each number says what it counts (rehearsal 2, F12): a screen call sends page texts, not elements. #}
+          <td class="num nowrap">
+            {%- if call.purpose == "screen" and call.screen_texts is not none -%}
+            {{ call.screen_texts | count }} page text{% if call.screen_texts != 1 %}s{% endif %}
+            {%- elif call.element_ids -%}
+            {{ call.element_ids | length }} element{% if call.element_ids | length != 1 %}s{% endif %}
+            {%- else -%}
+            whole scope
+            {%- endif -%}
+          </td>
+          {% set attempts = call.provider_attempts | default(none) %}
+          {% if call.cached or call.demo_replay %}
+          <td colspan="4" class="muted">{% if attempts %}Reused answer. Token usage unavailable for {{ attempts }} send attempt{% if attempts != 1 %}s{% endif %}.
+            {% elif attempts is none and call.demo_replay %}Replayed answer. Send count and new token usage unrecorded.
+            {% else %}no new tokens{% endif %}</td>
+          {% elif (attempts == 0 and call.provider != "offline") or call_status(call).kind == "refused" %}
+          <td colspan="4" class="muted">no send</td>
+          {% elif call.prompt_tokens is none and call.completion_tokens is none and call.thinking_tokens is none and call.total_tokens is none and call.input_tokens_counted is none %}
+          <td colspan="4" class="muted">no tokens reported</td>
+          {% else %}
+          <td class="nowrap num">{% if call.prompt_tokens is none and call.input_tokens_counted is not none %}{{ tokens(call.input_tokens_counted, "estimate") }}{% else %}{{ tokens(call.prompt_tokens, call.token_source) }}{% endif %}</td>
+          <td class="nowrap num">{{ tokens(call.completion_tokens, call.token_source) }}</td>
+          <td class="nowrap num">{{ tokens(call.thinking_tokens, call.token_source) }}</td>
+          <td class="nowrap num">{{ tokens(call.total_tokens, call.token_source) }}</td>
+          {% endif %}
+          <td class="nowrap num">{{ call.latency_ms | ms }}{% if (call.cached or call.demo_replay) and call.latency_ms is not none %} <span class="small muted">original call</span>{% endif %}</td>
+          <td class="small">{{ call.provider }}<br><span class="mono">{{ call.model }}</span>
+            {% if call.model_version %}<span class="cell-note muted">Reported version {{ call.model_version }}</span>{% endif %}</td>
+          <td>{{ grounding_badge(call) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="help">Unmarked token counts were reported by the provider. Counts marked <span class="pill pill-warn">estimate</span> come from the app, including offline simulations and input estimates made before sending.</p>
+  {% else %}
+  <p class="empty">No model calls yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

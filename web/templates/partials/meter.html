@@ -1,0 +1,93 @@
+{% from "partials/macros.html" import icon %}
+{% set usage = meter.usage %}
+{% set limits = usage.limits %}
+{% set compact = compact | default(false) %}
+{% macro component(value, missing=0) -%}
+  {% if value or not missing %}{{ value | count }}{% if missing %} counted · {% endif %}{% endif %}
+  {% if missing %}Unavailable for {{ missing | count }} call{% if missing != 1 %}s{% endif %}{% endif %}
+{%- endmacro %}
+<div class="meter{% if compact %} meter-compact{% endif %}">
+  {% if not compact or usage.provider != "offline" %}
+    <p class="meter-model"><strong>{{ usage.provider }}</strong> · <span class="mono">{{ usage.model }}</span></p>
+  {% endif %}
+  {% if usage.provider == "offline" %}
+  <p class="help">Offline practice uses synthetic token estimates{% if meter.limits_copied %} and a simulated request budget{% endif %}.</p>
+  {% endif %}
+  {% if not meter.limits_copied %}
+  {% if compact %}
+  <p class="help">No local budgets configured.</p>
+  {% else %}
+  <p class="banner banner-warn"><span class="banner-icon">{{ icon("triangle-alert") }}</span>
+    <span><strong>No local budgets configured.</strong> Set the request and token limits in <code>config/model-client.json</code> to see how much remains.</span></p>
+  {% endif %}
+  {% endif %}
+  <ul class="bars">
+    {% for bar in meter.bars %}
+    <li class="bar-row">
+      <div class="bar-label">
+        <span>{{ bar.label | replace("in the last 60 seconds", "· last 60 s") if compact else bar.label }}</span>
+        <strong>{% if bar.unknown_calls %}{{ bar.used | count }} counted{% if bar.limit is not none %} of {{ bar.limit | count }}{% endif %} · Remaining unknown
+          {% elif bar.limit is not none %}{% if bar.approximate %}About {% endif %}{{ bar.used | count }} of {{ bar.limit | count }}{% if bar.percent is not none and not compact %} ({{ bar.percent }}%){% endif %} · {% if bar.approximate %}about {% endif %}{{ bar.remaining | count }} remaining
+          {% else %}{% if bar.approximate %}About {% endif %}{{ bar.used | count }} used{% endif %}</strong>
+        {% if bar.limit is none and (not compact or meter.limits_copied) %}<span class="muted">No configured limit</span>{% endif %}
+        {% if bar.level == "full" %}<span class="bar-flag">{{ icon("circle-alert", 12) }} Local budget reached</span>{% endif %}
+      </div>
+      {% if bar.percent is not none %}
+      <div class="bar" aria-hidden="true"><span class="bar-fill bar-{{ bar.level }}" style="width: {{ [bar.percent, 100] | min }}%"></span></div>
+      {% endif %}
+      {% if bar.note or bar.unknown_calls %}
+      <p class="small muted">{{ bar.note }}{% if bar.unknown_calls %} Token counts unavailable for {{ bar.unknown_calls | count }} call{% if bar.unknown_calls != 1 %}s{% endif %}.{% endif %}</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if not compact or usage.provider != "offline" %}
+  <p class="help">Usage comes from this app’s local call history{% if usage.as_of | default(none) %} as of {{ usage.as_of | when }}{% endif %}. Provider account balance is unavailable from local calls alone.
+    {% if usage.provider == "gemini" %}<a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener noreferrer">View Gemini project rate limits</a>.{% endif %}</p>
+  {% endif %}
+  {% if compact %}
+  <p class="budget-reset">Local usage day resets in <strong>{{ usage.seconds_to_reset | countdown }}</strong></p>
+  {% else %}
+  <dl class="facts facts-tight">
+    <div class="fact-wide"><dt>Local budget day</dt><dd>{{ usage.quota_day_start | when }} to {{ usage.next_reset_at | when }} <span class="muted">(resets in {{ usage.seconds_to_reset | countdown }})</span></dd></div>
+    <div><dt>Fresh model calls</dt><dd>{{ usage.fresh_calls_today | count }} today</dd></div>
+    <div><dt>Reused answers</dt><dd>{{ usage.reused_calls_today | count }} today</dd></div>
+    <div><dt>Refused before sending</dt><dd>{{ usage.refused_calls_today | count }} today</dd></div>
+    <div class="fact-wide"><dt>Local budget source</dt><dd>{{ limits.source or "Not recorded" }}{% if limits.checked_on %} <span class="muted">· checked {{ limits.checked_on }}</span>{% endif %}</dd></div>
+  </dl>
+  {% if usage.rate_limit_snapshot %}
+  {% set snapshot = usage.rate_limit_snapshot %}
+  <h3 class="h-small">Last provider rate-window snapshot</h3>
+  <p class="help">Reported {{ snapshot.observed_at | when }}. These counters may have changed.</p>
+  <dl class="facts facts-tight">
+    <div><dt>Requests remaining at observation</dt><dd>{{ snapshot.remaining_requests | count }}</dd></div>
+    <div><dt>Tokens remaining at observation</dt><dd>{{ snapshot.remaining_tokens | count }}</dd></div>
+    {% if snapshot.request_limit is not none %}<div><dt>Provider request limit</dt><dd>{{ snapshot.request_limit | count }}</dd></div>{% endif %}
+    {% if snapshot.token_limit is not none %}<div><dt>Provider token limit</dt><dd>{{ snapshot.token_limit | count }}</dd></div>{% endif %}
+  </dl>
+  {% endif %}
+  <p class="help">Request budgets include individual send attempts and retries. A fresh model call can involve several sends.
+    The daily token budget counts total usage. The rolling 60-second token budget counts input only.</p>
+  <h3 class="h-small">Recorded token components</h3>
+  <dl class="facts facts-tight">
+    <div><dt>Input tokens today</dt><dd>{{ component(usage.input_tokens_today, usage.unknown_input_calls_today) }}
+      {% if usage.estimated_input_calls_today %}<span class="muted">· includes estimates for {{ usage.estimated_input_calls_today | count }} call{% if usage.estimated_input_calls_today != 1 %}s{% endif %}</span>{% endif %}
+      </dd></div>
+    <div><dt>Output tokens today</dt><dd>{{ component(usage.output_tokens_today, usage.missing_output_calls_today | default(0)) }}</dd></div>
+    <div><dt>Thinking tokens today</dt><dd>{{ component(usage.thinking_tokens_today, usage.missing_thinking_calls_today | default(0)) }} <span class="muted">(apart from output)</span></dd></div>
+  </dl>
+  <p class="help">These subtotals include available counts only. Individual call records below identify estimates and unreported components.</p>
+  <div class="timing">
+    <div class="timing-box">
+      <p class="timing-title">Model response time</p>
+      <p class="timing-value">{{ usage.model_ms_avg | ms }} <span class="muted">average</span></p>
+      <p class="small muted">Last {{ usage.model_ms_last | ms }} for the provider call only</p>
+    </div>
+    <div class="timing-box">
+      <p class="timing-title">Browser time</p>
+      <p class="timing-value">{{ usage.browser_ms_avg | ms }} <span class="muted">average</span></p>
+      <p class="small muted">Last {{ usage.browser_ms_last | ms }} from launch to end of capture</p>
+    </div>
+  </div>
+  {% endif %}
+</div>

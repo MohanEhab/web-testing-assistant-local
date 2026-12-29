@@ -1,0 +1,9 @@
+"""Read synthetic inputs from the tester's environment."""
+import os
+
+
+def suite_value(name):
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(f"Set {name} to the reviewed test fixture before running.")
+    return value

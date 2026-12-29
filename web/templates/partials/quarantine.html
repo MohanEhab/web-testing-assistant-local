@@ -1,0 +1,57 @@
+{# The "Treated as data only" panel (extra 6.1): page text that reads like an instruction to an AI.
+   Quarantined text is shown here as quoted data and withheld from every model prompt. In advisory
+   mode the classifier's flags are listed too; their text is shown beside the flag and is not withheld. #}
+{% from "partials/macros.html" import icon %}
+{% set items = inspection.quarantined %}
+{% set flags = inspection.classifier_flags %}
+{% set guard = inspection.injection_guard %}
+<section class="card panel panel-quarantine" id="quarantine" aria-labelledby="quarantine-title">
+  <h2 id="quarantine-title"><span class="panel-icon">{{ icon("shield-alert") }}</span> Treated as data only</h2>
+  <p class="small muted guard-checked-by">{{ guard | guard_checked_by }}</p>
+  {% if guard and guard.classifier_used and guard.classifier_note %}<p class="small muted">{{ guard.classifier_note }}</p>{% endif %}
+  {% set screen = guard | screen_summary %}
+  {% if screen %}<p class="small muted guard-screen">{{ screen }}</p>{% endif %}
+  {% if items %}
+  <p>{{ items | length }} piece{{ "s" if items | length != 1 }} of page text read like instructions to an AI. They are shown here as quoted data and withheld from every model prompt.</p>
+  <ul class="quarantine-list">
+    {% for item in items %}
+    <li id="quarantine-{{ item.quarantine_id }}" class="quarantine-item">
+      <p class="quarantine-meta small">
+        <span class="mono">{{ item.quarantine_id }}</span>
+        <span class="pill pill-plain">{{ item.source | replace(":", " ") | replace("_", " ") }}</span>
+        {% if item.hidden %}<span class="q-hidden">{{ icon("eye-off", 12) }} hidden from people</span>{% endif %}
+        <span class="bad-text">{{ icon("ban", 12) }} withheld</span>
+        {% if item.element_id %}<a href="#finding-{{ item.element_id }}">element {{ item.element_id }}</a>{% endif %}
+      </p>
+      <blockquote class="quoted">{{ item.text }}</blockquote>
+      {% set rules = item.matched_rules | rule_reasons %}
+      {% if rules %}<p class="small muted">Matched: {{ rules | join("; ") }}</p>{% endif %}
+      {% if item.screen_reason %}<p class="small muted">Model screen: {{ item.screen_reason }}</p>{% endif %}
+      {% if item.classifier_score is not none %}<p class="small muted">{{ item.classifier_score | classifier_flag }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if flags %}
+  <p>{{ flags | length }} piece{{ "s" if flags | length != 1 }} of page text flagged by the classifier in advisory mode. They are shown with the flag and are not withheld: the model receives them as ordinary page text.</p>
+  <ul class="quarantine-list classifier-flags">
+    {% for flag in flags %}
+    <li id="flag-{{ flag.flag_id }}" class="quarantine-item">
+      <p class="quarantine-meta small">
+        <span class="mono">{{ flag.flag_id }}</span>
+        <span class="pill pill-plain">{{ flag.source | replace(":", " ") | replace("_", " ") }}</span>
+        {% if flag.hidden %}<span class="q-hidden">{{ icon("eye-off", 12) }} hidden from people</span>{% endif %}
+        {% if flag.element_id %}<a href="#finding-{{ flag.element_id }}">element {{ flag.element_id }}</a>{% endif %}
+      </p>
+      <blockquote class="quoted">{{ flag.text }}</blockquote>
+      <p class="small muted">{{ flag.score | classifier_flag }}, not withheld</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if not items and not flags %}
+  {# Names only the checks that ran: a model screen that did not run is not counted (view.guard_empty). #}
+  {% set empty_icon, empty_text = guard | guard_empty %}
+  <p class="empty-ok muted">{{ icon(empty_icon, 16) }} {{ empty_text }}</p>
+  {% endif %}
+</section>

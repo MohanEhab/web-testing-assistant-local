@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Test maintenance{% endblock %}
+{% block content %}
+{{ workflow('Maintain', code='/code/' ~ code_id, plan='/plans/' ~ bundle.plan_id) }}
+<div class="page-head">
+  <p><a href="/code/{{ code_id }}">Code review</a> / Maintenance</p>
+  <h1>Test maintenance</h1>
+  <p class="lede">Rescan the tested page and review locator changes before repairing the tests.</p>
+  <p><a href="/versions/{{ code_id }}">Code versions</a> &middot; <a href="/versions/{{ bundle.plan_id }}">Plan versions</a></p>
+</div>
+{% if result %}
+<section class="card" aria-labelledby="repair-result">
+  <h2 id="repair-result">Repairs applied</h2>
+  <p><a href="{{ result_report_url }}">Review drift evidence and decisions</a></p>
+  <p>Saved <a href="/plans/{{ bundle.plan_id }}?version={{ result.plan_version }}">plan version {{ result.plan_version }}</a>
+    and <a href="/code/{{ code_id }}?version={{ result.code_version }}">code version {{ result.code_version }}</a>.</p>
+  <p>{{ icon('check' if result.check.ok else 'x', 16) }} {% if result.check.ok %}Code and intent checks passed.{% else %}Code checks did not pass. Review the new code before approving a run.{% endif %}</p>
+  {% for issue in result.check.prerun.issues + result.check.intent.issues %}<p>{{ issue.message }}</p>{% endfor %}
+  <p>Affected cases: {{ result.affected_case_ids | join(', ') or 'None' }}.</p>
+  {% if active_affected %}<p>Still active: {{ active_affected | join(', ') }}.</p>{% else %}<p>No affected cases remain active.</p>{% endif %}
+  {% if rerun_url %}
+    {% if can_rerun %}<p>Review the preselected cases and target. The browser starts only after you choose Approve and run.</p>{% endif %}
+    <a class="btn btn-primary" href="{{ rerun_url }}">{% if can_rerun %}Review and approve rerun{% else %}Review the affected cases{% endif %}</a>
+  {% endif %}
+</section>
+{% endif %}
+{% if apply_error %}<p role="alert" class="maint-error">{{ icon('circle-x', 16) }} {{ apply_error }}</p>{% endif %}
+<section class="card">
+  <h2>Rescan</h2>
+  {% if not aligned %}
+  <div role="alert">
+    <p>This code uses plan version {{ rescan_bundle.plan_version }}. The latest plan is version {{ latest_plan_version }}.
+      Repairs update the plan and code together, so this code cannot be repaired against that newer plan.</p>
+    <p><a href="/plans/{{ rescan_bundle.plan_id }}">Review the latest plan</a>. Approve it if needed and choose
+      <strong>Generate test code</strong>. Open Maintain tests on the matching code.</p>
+    <p>To use the earlier plan instead, <a href="/versions/{{ rescan_bundle.plan_id }}">review its version history</a>.
+      Restore version {{ rescan_bundle.plan_version }} if its content differs, approve the restored plan and generate code again.
+      Running tests always requires separate approval.</p>
+  </div>
+  {% else %}
+  <p>Inspect the same page and scope again, using the current code's inspection as the baseline.</p>
+  <form method="post" action="/ui/code/{{ code_id }}/maintenance/rescan">
+    <button class="btn btn-primary">Rescan the page</button>
+  </form>
+  {% endif %}
+</section>
+{% if progress and aligned %}
+  {% include 'partials/progress.html' %}
+  {% if progress.inspection.status == 'done' %}
+  <section class="card">
+    <p><a href="/inspections/{{ progress.inspection.inspection_id }}">View rescan inspection</a></p>
+    <form method="post" action="/ui/code/{{ code_id }}/maintenance/compare">
+      <input type="hidden" name="inspection" value="{{ progress.inspection.inspection_id }}">
+      <button class="btn btn-primary">Compare with the tested version</button>
+    </form>
+  </section>
+  {% elif progress.inspection.status == 'failed' %}<p>{{ progress.inspection.error or 'The rescan did not finish.' }} Start another rescan.</p>
+  {% else %}<p><a href="?inspection={{ progress.inspection.inspection_id }}">Refresh inspection progress</a></p>{% endif %}
+{% endif %}
+{% if report %}
+<section class="card" aria-labelledby="report-title">
+  <h2 id="report-title">Drift report</h2>
+  <dl class="facts">
+    <div><dt>Tested version</dt><dd><a href="/code/{{ code_id }}?version={{ report.code_version }}">Code version {{ report.code_version }}</a></dd></div>
+    <div><dt>Baseline</dt><dd><a href="/inspections/{{ report.base_inspection_id }}">Original inspection</a></dd></div>
+    <div><dt>Rescan</dt><dd><a href="/inspections/{{ report.new_inspection_id }}">New inspection</a></dd></div>
+    <div><dt>Reviewed members</dt><dd>{{ changed | length }} changed, {{ unchanged | length }} unchanged</dd></div>
+  </dl>
+  {% if not current %}<p class="maint-error">The plan or code has changed since this report. {% if aligned %}Review the latest versions and start a fresh drift review.{% else %}Use the plan review steps above before rescanning.{% endif %}</p>{% endif %}
+  {% if unchanged %}<details><summary>{{ unchanged | length }} unchanged members</summary>
+    <ul class="detail-list">{% for entry in unchanged %}<li><strong>{{ entry.member }}</strong> ({{ entry.case_ids | join(', ') }}): <code>{{ entry.old_locator }}</code>. Unchanged; {% if entry.old_locator_match_count is none %}match count not checked{% else %}{{ entry.old_locator_match_count }} matches{% endif %}. {% for evidence in entry.evidence %}{{ evidence }} {% endfor %}</li>{% endfor %}</ul>
+  </details>{% endif %}
+  {% if report.source_run_id %}
+    <p>Compared with <a href="/runs/{{ report.source_run_id }}">run {{ report.source_run_id }}</a> of code version {{ report.code_version }}.</p>
+    {% if report.case_classes %}<h3>Previous failures</h3><ul>{% for case, classification in report.case_classes.items() %}<li>{{ case }}: {{ classification | replace('_', ' ') }}</li>{% endfor %}</ul>{% endif %}
+  {% elif report.case_classes %}
+    <p>This report’s source run was not recorded. Check the original run before attributing a failure to a page change.</p>
+  {% endif %}
+  {% if not changed %}<p>No locator changes need repair.</p>{% endif %}
+</section>
+{% for row in changed %}{% include 'partials/drift_entry.html' %}{% endfor %}
+{% if changed and current %}
+<section class="card">
+  <h2>Apply decisions</h2>
+  <p>Every changed member must have an approved repair or be marked unrepairable. Unrepairable members strike the affected cases.</p>
+  <form method="post" action="/ui/code/{{ code_id }}/maintenance/{{ report.report_id }}/apply">
+    <button class="btn btn-primary" {% if not can_apply %}disabled{% endif %}>Apply approved repairs</button>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

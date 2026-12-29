@@ -1,0 +1,11 @@
+{% set usage = meter.usage %}
+<section class="card" id="phase2-usage">
+<h2>Planning and code generation calls today</h2>
+<p class="help">Local calls for {{ usage.provider }} · {{ usage.model }}, grouped by purpose.</p>
+<dl class="facts">
+{% for purpose, label in [("case_plan", "Case plan"), ("case_plan_revision", "Plan revision"), ("codegen", "Code generation")] %}
+{% set counts = usage.phase2_calls_today.get(purpose, {"fresh": 0, "reused": 0}) %}
+<div><dt>{{ label }}</dt><dd>{{ counts.fresh }} fresh · {{ counts.reused }} reused</dd></div>
+{% endfor %}
+</dl>
+</section>

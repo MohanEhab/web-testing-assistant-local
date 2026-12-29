@@ -1,0 +1,12 @@
+{% from "partials/macros.html" import chevron %}
+<section id="run-progress" class="card" {% if not final %}hx-get="/ui/runs/{{ run.run_id }}/progress" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
+<h2>{% if not final %}<span class="spinner" aria-hidden="true"></span>{% endif %} Run {{ run.status | replace("_", " ") }}</h2>
+{% if lines %}
+{% if not final %}<p class="progress-latest" aria-live="polite">{{ lines[-1].message }}</p>{% endif %}
+<details class="log"><summary>{{ chevron() }} Progress log ({{ lines | length }} lines)</summary>
+<ol class="log-lines">
+{% for line in lines %}<li><span class="muted">{{ line.at | when(false) }}</span> {{ line.message }}</li>{% endfor %}
+</ol></details>
+{% else %}<p class="muted">No progress recorded yet.</p>{% endif %}
+{% if not final %}<noscript><p><a href="/runs/{{ run.run_id }}">Refresh run status</a></p></noscript>{% endif %}
+</section>

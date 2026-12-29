@@ -1,0 +1,64 @@
+{% if plan.clarifying_questions %}
+<section class="card" id="plan-questions">
+  <h2>Clarifying questions</h2>
+  {% if marker_case | default(none) and result_groups | default({}) %}
+    <p class="banner banner-info">You can answer this directly in
+      <a href="#case-{{ marker_case }}">case {{ marker_case }}</a>. Choose a label that appears once per result,
+      select <strong>Set zero-count check</strong>, then confirm the count assumption if it is correct.
+      That resolves this question without a new model call.</p>
+  {% endif %}
+  {% set repeated = deferred_questions | default({}) %}
+  {% if has_unknown_answer | default(false) %}<p class="banner banner-info" role="status">An outcome is recorded as unknown. Revise the goal to test a known behavior, or return to the saved answer later. Unknown outcomes are not confirmed requirements.</p>{% endif %}
+  <ul>{% for question in plan.clarifying_questions %}
+    {% set choice = native_choice | default(none) %}
+    {% set deferred = choice and choice.unknown_outcome and (question | success_outcome_question) %}
+    {% set previous = (prior_answers | default({})).get(loop.index0) %}
+    <li id="question-{{ loop.index0 }}" tabindex="-1">{% if deferred %}<details><summary>Sign-in outcome recorded as unknown. Click here to add or change the expected result.</summary>{% endif %}
+    {% if loop.index0 in repeated %}
+      <p>{{ question }}</p><p class="muted" role="status">Already recorded as unknown. No need to answer again. Saved answer: {{ repeated[loop.index0].answer }}</p>
+    {% elif question_source %}
+      {% if previous %}
+      <p>Already answered: <strong>{{ previous.answer }}</strong></p>
+      <details><summary>Review or change the saved answer</summary>
+      {% endif %}
+      <form method="post" action="/ui/plans/{{ plan.plan_id }}/clarifications/{{ loop.index0 }}" class="stack">
+        <input type="hidden" name="version" value="{{ saved.version }}">
+        <label for="plan-question-{{ loop.index0 }}">{{ question }}</label>
+        <textarea id="plan-question-{{ loop.index0 }}" name="answer" maxlength="2000" rows="2" required>{{ previous.answer if previous else question_answers.get(loop.index0, '') }}</textarea>
+        <div><button class="btn btn-secondary btn-small">Save answer</button>
+          {% if loop.index0 in question_answers %}<span data-saved class="ok-text small" role="status">Answer saved</span>{% endif %}
+        </div>
+      </form>
+      {% if previous %}</details>{% endif %}
+    {% else %}{{ question }}{% endif %}{% if deferred %}</details>{% endif %}</li>
+  {% endfor %}</ul>
+  {% if question_source and not start_state_note | default('') %}
+  <p id="pending-answer" class="bad-text" hidden aria-live="polite">Save your edited answer before continuing.</p>
+  {% if repeated | length < plan.clarifying_questions | length %}
+  <form id="propose-answers" method="post" action="/ui/inspections/{{ plan.inspection_id }}/plans">
+    {% if repeated_questions | default(false) %}
+      <p>Review or change an answer above before proposing another plan. Your current draft stays in history.</p>
+    {% else %}
+      <p>Save each answer, then ask for a separate plan with your saved answers. This draft stays in history. The new plan needs its own approval.</p>
+    {% endif %}
+    {% include "partials/model_recipient.html" %}
+    <input type="hidden" name="proposal_plan" value="{{ plan.plan_id }}">
+    {% include "partials/proposal_review.html" %}
+    <input type="hidden" name="version" value="{{ saved.version }}">
+    <button class="btn {{ 'btn-secondary' if repeated_questions | default(false) else 'btn-primary' }}" {% if not question_answers and not prior_answers | default({}) %}disabled{% endif %}>Propose with saved answers</button>
+  </form>
+  {% endif %}
+  {% if native_choice %}
+    {% set scope_call_id = question_source %}
+    {% set scope_inspection_id = plan.inspection_id %}
+    {% include "partials/plan_alternative.html" %}
+  {% endif %}
+  {% elif latest and not start_state_note | default('') %}
+  <p>These questions belong to an earlier draft. Review the current inspection and choose <strong>Propose test cases</strong> there.</p>
+  {% endif %}
+  {% if latest and not start_state_note | default('') %}
+  <p><a href="/inspections/{{ plan.inspection_id }}#goal">Review the goal and selected controls</a>.
+  You can revise the complete goal there and propose a new plan. This version stays in your history.</p>
+  {% endif %}
+</section>
+{% endif %}

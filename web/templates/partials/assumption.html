@@ -1,0 +1,25 @@
+{# One assumption of a model answer, with Confirm and Reject buttons (extra 6.5). Uses `result`,
+   `item` (the assumption) and `index` (its place in the answer). The buttons post to
+   /ui/.../assumptions and htmx puts the answer back in this item's place. #}
+{% from "partials/macros.html" import element_chip, icon %}
+{% set call_id = result.call.call_id %}
+{% set state = result.answers.get(call_id ~ "#" ~ index) %}
+{% set path = "assumptions[" ~ index ~ "]" %}
+<li id="assumption-{{ call_id }}-{{ index }}" class="answer-item assumption{% if path in result.blocked %} is-blocked{% endif %}{% if state %} is-{{ state }}{% endif %}">
+  {% if item.element_ids %}<div class="answer-chips">{% for element_id in item.element_ids %}{{ element_chip(element_id, result.names, unselected=result.unselected) }}{% endfor %}</div>{% endif %}
+  <p>{{ item.text }}</p>
+  {% if item.question %}<p class="question"><strong>Question:</strong> {{ item.question }}</p>{% endif %}
+  {% for reason in result.blocked.get(path, []) %}<p class="blocked-reason"><strong>Blocked:</strong> {{ reason }}</p>{% endfor %}
+  {% if state == "confirmed" %}
+  <p class="answer-state ok-text" role="status">{{ icon("circle-check", 14) }} You confirmed this</p>
+  {% elif state == "rejected" %}
+  <p class="answer-state bad-text" role="status">{{ icon("circle-x", 14) }} You rejected this</p>
+  {% endif %}
+  <form class="answer-buttons" method="post" action="/ui/inspections/{{ result.inspection_id }}/assumptions"
+        hx-post="/ui/inspections/{{ result.inspection_id }}/assumptions" hx-target="closest li" hx-swap="outerHTML">
+    <input type="hidden" name="call_id" value="{{ call_id }}">
+    <input type="hidden" name="index" value="{{ index }}">
+    <button type="submit" name="answer" value="confirmed" class="btn btn-small{% if state == 'confirmed' %} btn-ok{% else %} btn-secondary{% endif %}" aria-pressed="{{ 'true' if state == 'confirmed' else 'false' }}">{{ icon("check", 14) }} Confirm</button>
+    <button type="submit" name="answer" value="rejected" class="btn btn-small{% if state == 'rejected' %} btn-bad{% else %} btn-secondary{% endif %}" aria-pressed="{{ 'true' if state == 'rejected' else 'false' }}">{{ icon("x", 14) }} Reject</button>
+  </form>
+</li>

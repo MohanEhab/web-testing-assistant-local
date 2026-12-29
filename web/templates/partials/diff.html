@@ -1,0 +1,6 @@
+<h3>Version {{ diff.from_version }} to {{ diff.to_version }}</h3>
+<p>{{ diff.added }} added line{% if diff.added != 1 %}s{% endif %}, {{ diff.removed }} removed line{% if diff.removed != 1 %}s{% endif %}.</p>
+{% if diff.unified %}
+  <p class="help">− Removed from version {{ diff.from_version }} · + Added in version {{ diff.to_version }}</p>
+  <pre class="version-diff" aria-label="Unified text difference">{% for line in diff.unified.splitlines() %}<span{% if loop.index > 2 and line.startswith('+') %} class="diff-added"{% elif loop.index > 2 and line.startswith('-') %} class="diff-removed"{% endif %}>{{ line }}</span>{{ '\n' }}{% endfor %}</pre>
+{% else %}<p>No text differences.</p>{% endif %}

@@ -1,0 +1,14 @@
+{# Only link steps with a known destination for the current inspection, plan or run. #}
+{% from "partials/macros.html" import icon %}
+{% macro workflow(current, inspect='', plan='', code='', run='', maintain='') %}
+<nav class="workflow" aria-label="Test workflow">
+  <ol>
+  {% for label, url in [('Inspect', inspect), ('Plan', plan), ('Code', code), ('Run', run), ('Maintain', maintain)] %}
+    <li{% if current == label %} aria-current="step"{% endif %}>
+      {% if not loop.first %}{{ icon("chevron-right", 14) }}{% endif %}
+      {% if url and current != label %}<a href="{{ url }}">{{ label }}</a>{% else %}<span>{{ label }}</span>{% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+</nav>
+{% endmacro %}

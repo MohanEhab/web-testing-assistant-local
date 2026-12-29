@@ -1,0 +1,66 @@
+"""Configure the exported tests for the origin explicitly supplied by the tester."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import pytest
+
+MANIFEST = json.loads(Path(__file__).with_name("suite.json").read_text(encoding="utf-8"))
+
+
+def origin(url):
+    parts = urlsplit(url)
+    if parts.scheme not in {"https", "http"} or not parts.hostname or parts.username is not None:
+        raise ValueError("expected an HTTP(S) origin without credentials")
+    host = parts.hostname
+    if ":" in host:
+        host = f"[{host}]"
+    port = parts.port
+    suffix = "" if port in {None, {"http": 80, "https": 443}[parts.scheme]} else f":{port}"
+    return f"{parts.scheme}://{host}{suffix}"
+
+
+@pytest.fixture(scope="session")
+def base_url():
+    value = os.environ.get("WTA_TARGET_ORIGIN", "").strip()
+    try:
+        target = origin(value)
+    except ValueError as error:
+        raise pytest.UsageError("Set WTA_TARGET_ORIGIN to the origin shown on the export review.") from error
+    if value.rstrip("/") != target or hashlib.sha256(target.encode()).hexdigest() != MANIFEST["origin_sha256"]:
+        raise pytest.UsageError("This suite is bound to the origin on its export review.")
+    return target
+
+
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args, base_url):
+    return {**browser_context_args, "base_url": base_url, "accept_downloads": False, "service_workers": "block"}
+
+
+@pytest.fixture(autouse=True)
+def approved_requests(context, base_url):
+    def handle(route):
+        try:
+            target = origin(route.request.url)
+        except ValueError:
+            target = None
+        if target != base_url:
+            route.abort("blockedbyclient")
+            return
+        # Playwright applies route handlers to the first request in a redirect chain.
+        # Obtain the response without following redirects and refuse new destinations.
+        response = route.fetch(max_redirects=0)
+        try:
+            if 300 <= response.status < 400 and response.status != 304:
+                route.abort("blockedbyclient")
+            else:
+                route.fulfill(response=response)
+        finally:
+            response.dispose()
+
+    context.route("**/*", handle)
+    context.route_web_socket("**/*", lambda socket: socket.close())

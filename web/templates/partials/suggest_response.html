@@ -1,0 +1,10 @@
+{# The answer to "Ask the model": the new answer panel, plus the model calls history and the event
+   trail, which htmx swaps in by their ids (out-of-band swaps). #}
+{% include "partials/model_result.html" %}
+{% set oob = true %}
+{% include "partials/clarifications.html" %}
+{% include "partials/calls.html" %}
+{% include "partials/events.html" %}
+{% if selection is defined %}
+{% include "partials/selection.html" %}
+{% endif %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Quality lab{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="/static/quality-lab.css">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Quality lab</h1>
+  <p class="lede">Measure which checks catch a regression and compare test plans against labeled requirements.</p>
+</header>
+{% if error %}<p class="banner banner-bad" role="alert">{{ error }}</p>{% endif %}
+<section class="card" aria-labelledby="challenge-title">
+  <h2 id="challenge-title">Assertion challenge</h2>
+  <p>The example submits a login form. Its faulty version silently drops the error message. Change the paths and messages to model a behavior from your own test plan. A blank variant message means that no message appears.</p>
+  <form action="/quality-lab/challenge" method="post" class="stack">
+    <div class="quality-variants">
+    {% for prefix, title in [('expected', 'Required outcome'), ('baseline', 'Working version'), ('fault', 'Version with a defect')] %}
+      <fieldset class="field">
+        <legend>{{ title }}</legend>
+        <label for="{{ prefix }}-path">Path after submit</label>
+        <input id="{{ prefix }}-path" type="text" name="{{ prefix }}_path" maxlength="160" value="{{ form[prefix ~ '_path'] }}" required>
+        <label for="{{ prefix }}-message">Message after submit</label>
+        <input id="{{ prefix }}-message" type="text" name="{{ prefix }}_message" maxlength="200" value="{{ form[prefix ~ '_message'] }}" {% if prefix == 'expected' %}required{% endif %}>
+      </fieldset>
+    {% endfor %}
+    </div>
+    <p>Each run opens an isolated Chromium fixture and clicks Submit on each variant. Values stay in the local process. Use short, non-sensitive examples.</p>
+    <button type="submit" class="btn btn-primary">Run assertion challenge</button>
+  </form>
+  {% if results %}
+    <div class="table-scroll">
+    <h3>Browser observations</h3>
+    <table class="data-table"><caption>Actual outcomes after submit</caption>
+      <thead><tr><th scope="col">Variant</th><th scope="col">Observed path</th><th scope="col">Visible message</th></tr></thead>
+      <tbody>{% for row in results %}<tr><th scope="row">{{ row.variant }}</th><td>{{ row.path }}</td><td>{{ row.message or 'No visible message' }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <table class="data-table"><caption>Which assertions detect the fault?</caption>
+      <thead><tr><th scope="col">Assertion</th><th scope="col">Working version</th><th scope="col">Faulty version</th><th scope="col">Interpretation</th></tr></thead>
+      <tbody>{% for field, title in [('url_pass', 'Expected URL'), ('message_pass', 'Visible status with expected text')] %}
+        {% set baseline = results[0][field] %}{% set fault = results[1][field] %}
+        <tr><th scope="row">{{ title }}</th><td>{{ 'Passed' if baseline else 'Failed' }}</td><td>{{ 'Passed' if fault else 'Failed' }}</td><td>{{ 'Fix baseline first' if not baseline else ('Missed' if fault else 'Detected') }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+  {% endif %}
+</section>
+<section class="card" aria-labelledby="score-title">
+  <h2 id="score-title">AI plan evaluation scorecard</h2>
+  <p>Six public, labeled goals run through the assistant's deterministic offline planner and its grounding check. Full credit requires the labeled actions, outcomes, evidence basis and valid grounding. Live model results and performance on other sites require separate measurement.</p>
+  <a href="/quality-lab/scorecard.json" download>Download scorecard JSON</a>
+  <details{% if candidate_input is not none %} open{% endif %}>
+    <summary>Compare a candidate generator</summary>
+    <p>Download the response template and replace each public case's plan with one generated from the same goal and controls. Missing responses count as errors. Inputs stay in this request.</p>
+    <a href="/quality-lab/responses.json" download>Download baseline response template</a>
+    <form method="post" action="/quality-lab/compare" class="stack">
+      <div class="field"><label for="candidate">Candidate responses (JSON)</label>
+        <textarea name="candidate" id="candidate" rows="6" maxlength="32000" required>{{ candidate_input or '' }}</textarea>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary">Compare responses</button>
+        <button class="btn btn-secondary" formaction="/quality-lab/compare?format=json">Download candidate scorecard</button></div>
+    </form>
+  </details>
+  <p>Fixture set v2 checks exact messages, requested actions and the expected destination. One goal omits its expected result and calls for a clarification. Scores apply to these six examples.</p>
+  {% for report in ([candidate, card] if candidate else [card]) %}
+  <h3>{{ 'Candidate plan responses' if candidate and loop.first else 'Offline baseline' }}</h3>
+  {% set plan_count = report.cases | selectattr('actual') | list | length %}
+  <p><strong>{{ report.matched }}/{{ report.total }} matched</strong> ·
+    {% if plan_count %}{{ report.grounded }}/{{ plan_count }} generated plans passed grounding{% else %}No generated plans to check for grounding{% endif %}
+    · {{ report.errors }} response errors.</p>
+  {% for row in report.cases %}
+    <details><summary>{{ row.id }} · {{ 'Response error' if row.error else ('Matched' if row.matched else 'Mismatch') }}</summary>
+      <p>{{ row.goal }}</p>
+      {% if row.actual %}<p>Grounding {{ 'passed' if row.grounded else 'failed' }}.</p>{% endif %}
+      {% for question in row.questions %}<p>{{ question }}</p>{% endfor %}
+      {% if row.error %}<p>Response error {{ row.error }}.</p>{% endif %}
+      {% for note in row.notes %}<p>{{ note }}</p>{% endfor %}
+      <h4>Required</h4><pre>{{ row.expected | tojson(indent=2) }}</pre>
+      <h4>Generated</h4><pre>{{ row.actual | tojson(indent=2) }}</pre>
+    </details>
+  {% endfor %}
+  {% endfor %}
+</section>
+{% endblock %}

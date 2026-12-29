@@ -1,0 +1,255 @@
+{# The model answer panel. `result` comes from routes.result_context: the call, its status (fresh,
+   reused, replayed, refused, unavailable or problem), the blocked parts with their reasons, and the
+   tester's answers. Everything the model wrote is model text: it is escaped like page text. A refused
+   call was never sent (over an allowance, or turned back by a check such as the page origin), so it
+   has no answer, no tokens and no fresh-call button. #}
+{% from "partials/macros.html" import call_icon, chevron, element_chip, icon, tokens %}
+{% set native_choice = result.native_choice | default(none) %}
+{% set r = result %}
+{% set call = r.call %}
+<section id="model-result" class="card result-card" aria-labelledby="result-title" tabindex="-1">
+  <div class="card-head">
+    <h2 id="result-title">{% if r.status and r.status.kind == "refused" %}Model call not sent{% else %}Model answer{% endif %}</h2>
+    {% if call %}<p class="small muted call-ref"><span class="mono">{{ call.call_id }}</span> <span>{{ call.created_at | when }}</span></p>{% endif %}
+  </div>
+
+  {% if call is none %}
+  <p class="empty">No model call yet. Write a goal, tick the elements to test (or none, for the whole scope), then press Ask.</p>
+  {% else %}
+  {% set status = r.status %}
+  {% set reply = call.response %}
+
+  {# --- the notices, read as one group: what kind of answer this is (extra 6.9, never colour alone,
+         always the words), then the grounding check (extra 6.2) and any element that was not selected #}
+  <div class="notices">
+  {% if status.kind == "fresh" %}
+  <p class="banner banner-ok"><span class="banner-icon">{{ call_icon(status.kind) }}</span> <span><strong>{{ status.label }}</strong> to {{ call.model }}.</span></p>
+  {% elif status.kind == "reused" %}
+  <p class="banner banner-info"><span class="banner-icon">{{ call_icon(status.kind) }}</span> <span><strong>{{ status.label }}.</strong> The same elements and goal were asked before, so the saved answer is shown and no tokens were used.</span></p>
+  {% elif status.kind == "replayed" %}
+  <p class="banner banner-warn"><span class="banner-icon">{{ call_icon(status.kind) }}</span> <span><strong>{{ status.label }}.</strong> {% if call.error %}{{ call.error }}{% endif %}</span></p>
+  {% elif status.kind == "refused" and call.refusal_reason %}
+  <p class="banner banner-bad" role="alert"><span class="banner-icon">{{ call_icon(status.kind) }}</span> <span><strong>{{ status.label }}</strong>. Nothing was sent to the model.</span></p>
+  {% elif status.kind == "refused" %}
+  <p class="banner banner-bad" role="alert"><span class="banner-icon">{{ call_icon(status.kind) }}</span> <span><strong>Not sent to the model.</strong> {{ call.error | sentence }}</span></p>
+  {% elif status.kind == "unavailable" %}
+  <p class="banner banner-bad" role="alert"><span class="banner-icon">{{ call_icon(status.kind) }}</span> <span><strong>{{ status.label }}.</strong> {{ call.error }}</span></p>
+  {% else %}
+  <p class="banner banner-bad" role="alert"><span class="banner-icon">{{ call_icon(status.kind) }}</span> <span><strong>{{ status.label }}.</strong> {{ call.error or "No reason was recorded." }}</span></p>
+  {% endif %}
+  {% if reply %}
+  {% set check = call.grounding %}
+  {% if check is none %}
+  <p class="banner banner-warn"><span class="banner-icon">{{ icon("triangle-alert") }}</span> <span>The grounding check did not run for this answer.</span></p>
+  {% elif r.blocked %}
+  <p class="banner banner-bad"><span class="banner-icon">{{ icon("circle-x") }}</span>
+    <span><strong>{{ r.blocked | length }} part{{ "s" if r.blocked | length != 1 }} blocked</strong> by the grounding check. Each blocked part is struck through below, with the reason. Do not use it.</span></p>
+  {% else %}
+  <p class="banner banner-ok"><span class="banner-icon">{{ icon("circle-check") }}</span> <span><strong>Grounding check passed:</strong> every element and locator in the answer was observed on the page.</span></p>
+  {% endif %}
+  {% if r.unselected %}
+  <p class="banner banner-warn"><span class="banner-icon">{{ icon("triangle-alert") }}</span>
+    <span>The answer mentions {{ r.unselected | sort | join(", ") }}: observed but not selected. Check that you meant to include {{ "it" if r.unselected | length == 1 else "them" }}.</span></p>
+  {% endif %}
+  {% endif %}
+  </div>
+
+  <dl class="facts facts-tight asked">
+    <div class="wide"><dt>Goal</dt><dd>{{ call.goal or "no goal given" }}</dd></div>
+    <div class="wide"><dt>Elements asked about</dt><dd>
+      {% if call.element_ids %}
+      <ul class="chip-list">{% for element_id in call.element_ids %}<li>{{ element_chip(element_id, r.names) }}</li>{% endfor %}</ul>
+      {% else %}
+      The whole scope: every element of this inspection, with the goal.
+      {% endif %}
+    </dd></div>
+  </dl>
+
+  {% if reply %}
+  <div class="summary-wrap{% if "summary" in r.blocked %} is-blocked{% endif %}">
+    <p class="summary">{{ reply.summary }}</p>
+    {% for reason in r.blocked.get("summary", []) %}<p class="blocked-reason"><strong>Blocked:</strong> {{ reason }}</p>{% endfor %}
+  </div>
+
+  {% if r.current | default(false) %}
+  <details class="result-block">
+    <summary><strong>Explain further</strong></summary>
+    <form method="post" action="/ui/inspections/{{ r.inspection_id }}/explain">
+      <input type="hidden" name="call_id" value="{{ call.call_id }}">
+      <input type="hidden" name="reviewed_scope" value="{{ 'all' if r.whole_scope else 'selection' }}">
+      <input type="hidden" name="reviewed_questions" value="{{ 1 if r.goal_unclear else 0 }}">
+      <p>Edit the full goal below. Include any saved answers you still want to use.
+        Earlier answers stay in history and are not added to the new wording.</p>
+      {% include "partials/explain_answers.html" %}
+      <label for="corrected-goal">Revised goal</label>
+      <textarea id="corrected-goal" name="goal" rows="4" maxlength="2000" required>{{ call.goal }}</textarea>
+      <label class="tick"><input type="checkbox" name="goal_unclear" value="1"{% if r.goal_unclear %} checked{% endif %}>
+        <span>Ask me questions first</span></label>
+      <p class="help">This saves your goal and asks for one fresh answer about
+        {% if r.whole_scope %}every captured control{% else %}the selected controls listed above{% endif %},
+        including hidden controls. You decide when to propose test cases.</p>
+      {% include "partials/model_recipient.html" %}
+      {% include "partials/screen_disclosure.html" %}
+      <button class="btn btn-primary" type="submit">Save revised goal and ask again</button>
+    </form>
+  </details>
+  {% if r.previous %}
+  <details class="result-block">
+    <summary>Compare with the previous answer</summary>
+    <dl class="facts">
+      <div class="wide"><dt>Previous goal</dt><dd>{{ r.previous.goal }}</dd></div>
+      <div class="wide"><dt>Revised goal</dt><dd><strong>{{ call.goal }}</strong></dd></div>
+      {% if r.previous.response and not r.previous_blocked %}
+      <div class="wide"><dt>Previous summary</dt><dd>{{ r.previous.response.summary }}</dd></div>
+      {% endif %}
+      {% if "summary" not in r.blocked %}
+      <div class="wide"><dt>Current summary</dt><dd>{{ reply.summary }}</dd></div>
+      {% endif %}
+    </dl>
+    <a href="/inspections/{{ r.inspection_id }}?call={{ r.previous.call_id }}#model-result">Review previous answer</a>
+  </details>
+  {% endif %}
+  {% else %}
+    <p class="help">This answer is from an earlier request. <a href="#ask">Review your current goal and controls</a>.</p>
+  {% endif %}
+
+  {# --- what the model saw and what it guessed (extra 6.5) ---------------------------------------- #}
+  <div class="columns">
+    <div class="column column-seen">
+      <h3>{{ icon("eye") }} Seen on the page</h3>
+      {% if reply.observations %}
+      <ul class="answer-list">
+        {% for item in reply.observations %}
+        {% set path = "observations[" ~ loop.index0 ~ "]" %}
+        <li class="answer-item{% if path in r.blocked %} is-blocked{% endif %}">
+          <div class="answer-chips">{{ element_chip(item.element_id, r.names, unselected=r.unselected) }}</div>
+          <p>{{ item.text | observation(r.elements.get(item.element_id)) }}</p>
+          {% for reason in r.blocked.get(path, []) %}<p class="blocked-reason"><strong>Blocked:</strong> {{ reason }}</p>{% endfor %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">No observations.</p>{% endif %}
+    </div>
+    <div class="column column-assumed">
+      <h3>{{ icon("circle-question-mark") }} Assumptions to confirm</h3>
+      {% if reply.assumptions %}
+      <p class="help">Confirm or reject each one before you rely on the next actions.</p>
+      <ul class="answer-list">
+        {% for item in reply.assumptions %}
+        {% set index = loop.index0 %}
+        {% include "partials/assumption.html" %}
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">No assumptions to confirm.</p>{% endif %}
+    </div>
+  </div>
+
+  {# --- next actions ------------------------------------------------------------------------------ #}
+  {% if reply.next_actions %}
+  <div class="result-block">
+  <h3>Next actions</h3>
+  <ol class="answer-list actions">
+    {% for item in reply.next_actions %}
+    {% set path = "next_actions[" ~ loop.index0 ~ "]" %}
+    <li class="answer-item{% if path in r.blocked %} is-blocked{% endif %}">
+      <p class="action-text">{{ item.action }}</p>
+      {% if item.element_ids %}<div class="answer-chips">{% for element_id in item.element_ids %}{{ element_chip(element_id, r.names, unselected=r.unselected) }}{% endfor %}</div>{% endif %}
+      {% if item.locator %}<p class="small">Locator <code class="expr">{{ item.locator }}</code></p>{% endif %}
+      {% if item.rationale %}<p class="small muted">{{ item.rationale }}</p>{% endif %}
+      {% for reason in r.blocked.get(path, []) %}<p class="blocked-reason"><strong>Blocked:</strong> {{ reason }}</p>{% endfor %}
+    </li>
+    {% endfor %}
+  </ol>
+  </div>
+  {% endif %}
+
+  {# --- the clarification loop ----------------------------------------------------- #}
+  {% if r.has_unknown_answer | default(false) %}
+  <p class="banner banner-info" role="status">An outcome is recorded as unknown. You can <a href="#goal">revise the goal</a> to test a known behavior or return to the saved answer later. Unknown outcomes are not confirmed requirements.</p>
+  {% endif %}
+  {% if reply.clarifying_questions %}
+  <section class="clarify" id="clarify" aria-labelledby="clarify-title">
+    <h3 id="clarify-title">Questions for you</h3>
+    <div class="help-row">
+      <p class="help">Answer what you can and save each answer.</p>
+      <details class="why">
+        <summary>Why?</summary>
+        <p class="help">The model needs more information. Your answers go with the next call as your own requirements, apart from the page data.</p>
+      </details>
+    </div>
+    <ol class="clarify-list">
+      {% set deferred = r.deferred_questions | default({}) %}
+      {% for question in reply.clarifying_questions %}
+      {% set index = loop.index0 %}
+      {% if index in deferred %}
+      <li class="clarify-item" id="clarify-{{ call.call_id }}-{{ index }}"><p class="question">{{ question }}</p>
+        <p class="muted" role="status">Already recorded as unknown. No need to answer again.
+          {% if deferred[index].call_id in r.suggestion_sources %}<a href="/inspections/{{ r.inspection_id }}?call={{ deferred[index].call_id }}#clarify-{{ deferred[index].call_id }}-{{ deferred[index].index }}">Review saved answer</a>.
+          {% else %}<a href="#clarifications">Review saved answers</a>.{% endif %}</p>
+      </li>
+      {% else %}
+      {% include "partials/clarify_question.html" %}
+      {% endif %}
+      {% endfor %}
+    </ol>
+    {% set scope_call_id = result.call.call_id %}
+    {% set scope_inspection_id = result.inspection_id %}
+    {% include "partials/native_email_choice.html" %}
+  </section>
+  {% endif %}
+  {% include "partials/suggestion_next.html" %}
+  {% endif %}
+
+  {# --- the call's facts: tokens, time and version ---------------------------------------------- #}
+  <details class="call-facts" open>
+    <summary>{{ chevron() }} Call details</summary>
+    {% if call.cached %}
+    <p class="small muted">These are the figures of the original call. This answer was taken from storage: nothing was sent and it used no tokens or time at the provider.</p>
+    {% endif %}
+    {% if status.kind == "refused" %}
+    <p class="small muted">Nothing was sent, so this call used no tokens and no provider time.</p>
+    <dl class="facts facts-tight">
+      <div><dt>Model</dt><dd>{{ call.model }}</dd></div>
+      {% if call.input_tokens_counted is not none %}<div><dt>Input tokens before sending</dt><dd>{{ call.input_tokens_counted | count }} <span class="muted small">estimated before sending</span></dd></div>{% endif %}
+      <div class="wide"><dt>Request hash</dt><dd class="mono break small">{{ call.request_hash or "none: the request was not built" }}</dd></div>
+    </dl>
+    {% else %}
+    <dl class="facts facts-tight">
+      <div><dt>Model</dt><dd>{{ call.model }}</dd></div>
+      <div><dt>Model version</dt><dd>{{ call.model_version or "not reported" }}</dd></div>
+      <div><dt>Response time</dt><dd>{{ call.latency_ms | ms }} <span class="muted small">{% if call.cached %}original call, provider call only{% else %}provider call only{% endif %}</span></dd></div>
+      <div><dt>Input tokens</dt><dd>{{ tokens(call.prompt_tokens, call.token_source) }}</dd></div>
+      <div><dt>Output tokens</dt><dd>{{ tokens(call.completion_tokens, call.token_source) }}</dd></div>
+      <div><dt>Thinking tokens</dt><dd>{{ tokens(call.thinking_tokens, call.token_source) }}</dd></div>
+      <div><dt>Total tokens</dt><dd>{{ tokens(call.total_tokens, call.token_source) }}</dd></div>
+      <div><dt>Token counts</dt><dd>{% if call.token_source == "estimate" %}<span class="pill pill-warn">estimate</span> {% if call.provider == "offline" %}offline test model; not live provider counts{% else %}the provider gave no counts{% endif %}{% elif call.cached %}counted for the original call{% else %}counted by the provider{% endif %}</dd></div>
+      <div><dt>Input tokens before sending</dt><dd>{{ call.input_tokens_counted | count }} <span class="muted small">estimated before sending</span></dd></div>
+      <div><dt>Withheld page text</dt><dd>{% if call.withheld_quarantine_ids %}{{ call.withheld_quarantine_ids | join(", ") }} <span class="muted small">kept out of the prompt</span>{% else %}none{% endif %}</dd></div>
+      <div class="wide"><dt>Request hash</dt><dd class="mono break small">{{ call.request_hash }}</dd></div>
+    </dl>
+    {% endif %}
+  </details>
+
+  <form class="fresh-form" method="post" action="/ui/inspections/{{ r.inspection_id }}/suggest"
+        hx-post="/ui/inspections/{{ r.inspection_id }}/suggest" hx-target="#model-result"
+        hx-swap="outerHTML show:#model-result:top" hx-disabled-elt="find button">
+    {% include "partials/model_recipient.html" %}
+    {% include "partials/screen_disclosure.html" %}
+    <p class="help">{% if call.element_ids %}A fresh request uses the previous selection, including any hidden controls in it.{% else %}A fresh request uses every captured control in scope, including hidden controls.{% endif %}</p>
+    {% if call.element_ids %}
+    {% for element_id in call.element_ids %}<input type="hidden" name="element_ids" value="{{ element_id }}">{% endfor %}
+    {% else %}
+    <input type="hidden" name="whole_scope" value="1">
+    {% endif %}
+    <input type="hidden" name="goal" value="{{ call.goal }}">
+    {% if status.kind == "refused" %}
+    <button type="submit" class="btn btn-secondary btn-small">{{ icon("rotate-ccw") }} Ask again</button>
+    <span class="small muted">Same elements and goal. Change what stopped the call first, or it is stopped again.</span>
+    {% else %}
+    <input type="hidden" name="fresh" value="1">
+    <button type="submit" class="btn btn-secondary btn-small">{{ icon("refresh-cw") }} Ask again as a fresh call</button>
+    <span class="small muted">Same elements and goal; skips the saved answer and uses one request.</span>
+    {% endif %}
+  </form>
+  {% endif %}
+</section>

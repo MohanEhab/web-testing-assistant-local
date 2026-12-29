@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="card error-card" aria-labelledby="error-title">
+  <h1 id="error-title">{{ title }}</h1>
+  <p>{{ message }}</p>
+  {% if review_plan_id is defined %}
+  <p><a class="btn btn-primary" href="/plans/{{ review_plan_id }}">Review the latest plan</a>
+     {% if review_run_id is defined %}<a class="btn btn-secondary" href="/runs/{{ review_run_id }}#feedback">Return to run feedback</a>{% endif %}</p>
+  {% elif review_code_id is defined %}<p><a class="btn btn-primary" href="/code/{{ review_code_id }}">Review the latest code</a></p>
+  {% else %}<p><a class="btn btn-secondary" href="/">Back to the inspections</a></p>{% endif %}
+</section>
+{% endblock %}

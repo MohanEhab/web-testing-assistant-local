@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Inspecting {{ inspection.url }}{% endblock %}
+{% block head_extra %}
+{% if inspection.status == "running" %}
+{# Without JavaScript the page reloads itself every two seconds instead of polling. #}
+<noscript><meta http-equiv="refresh" content="2"></noscript>
+{% endif %}
+{% endblock %}
+{% block content %}
+{{ workflow('Inspect') }}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Inspections</a> {{ icon("chevron-right", 14, "crumb-sep") }} <span class="mono">{{ inspection.inspection_id }}</span></nav>
+<section class="card insp-head" aria-labelledby="page-title">
+  <h1 id="page-title" class="break">{{ inspection.url }}</h1>
+  <dl class="facts">
+    <div><dt>Started</dt><dd>{{ inspection.started_at | when }}</dd></div>
+    {% if inspection.finished_at %}<div><dt>Finished</dt><dd>{{ inspection.finished_at | when }}</dd></div>{% endif %}
+    <div><dt>Pass</dt><dd>{{ inspection.inspection_pass }}</dd></div>
+  </dl>
+</section>
+
+{% if inspection.status == "failed" %}
+<div class="banner banner-bad" role="alert"><span class="banner-icon">{{ icon("circle-x") }}</span>
+  <span><strong>The page could not be inspected.</strong> {{ inspection.error or "No reason was recorded." }}</span></div>
+{% endif %}
+
+{% include "partials/progress.html" %}
+
+{% if inspection.status == "failed" %}
+<section class="card" aria-labelledby="retry-title">
+  <h2 id="retry-title">Try again</h2>
+  {% if inspection.live_map_requested and inspection.parent_inspection_id %}
+  <form method="post" action="/ui/inspections/{{ inspection.parent_inspection_id }}/live-map">
+    <input type="hidden" name="refresh_map_assets" value="1">
+    {% if inspection.live_load_site_resources %}<input type="hidden" name="load_site_resources" value="1">{% endif %}
+    <button type="submit" class="btn btn-primary">Retry live map</button>
+  </form>
+  {% else %}
+  <form method="post" action="/inspections" class="stack">
+    <div class="field">
+      <label for="retry-url">Page address</label>
+      <input id="retry-url" name="url" type="url" required value="{{ values.url }}" spellcheck="false">
+    </div>
+    {% if values.parent_inspection_id %}<input type="hidden" name="parent_inspection_id" value="{{ values.parent_inspection_id }}">{% endif %}
+    {% set id_prefix = "retry" %}
+    {% include "partials/scope_fields.html" %}
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ icon("scan-search") }} Inspect again</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

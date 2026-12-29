@@ -1,0 +1,42 @@
+{# One clarifying question of a model answer, with a box for the tester's answer.
+   Uses `result`, `question` and `index`; after a save, `just_saved`; after a refused save, `error`
+   and `typed`. The question is model text and is escaped like everything else. #}
+{% from "partials/macros.html" import icon %}
+{% set call_id = result.call.call_id %}
+{% set saved_answer = result.clarified.get(call_id ~ "#" ~ index, "") %}
+{% set previous = (result.prior_answers | default({})).get(index) %}
+{% set box_text = typed | default(previous.answer if previous else saved_answer) %}
+{% set problem = error | default("") %}
+{% set choice = result.native_choice | default(none) %}
+{% set deferred = choice and choice.unknown_outcome and (question | success_outcome_question) %}
+<li id="clarify-{{ call_id }}-{{ index }}" class="clarify-item{% if saved_answer %} is-answered{% endif %}">
+  {% if deferred %}<details{% if problem %} open{% endif %}><summary>Sign-in outcome recorded as unknown. Click here to add or change the expected result.</summary>{% endif %}
+  {% if previous %}
+  <p>Already answered: <strong>{{ previous.answer }}</strong></p>
+  <details{% if problem %} open{% endif %}><summary>Review or change the saved answer</summary>
+  {% endif %}
+  <p class="question" id="clarify-q-{{ call_id }}-{{ index }}">{{ question }}</p>
+  <form class="clarify-form" method="post" action="/ui/inspections/{{ result.inspection_id }}/clarifications"
+        hx-post="/ui/inspections/{{ result.inspection_id }}/clarifications" hx-target="closest li" hx-swap="outerHTML">
+    <input type="hidden" name="call_id" value="{{ call_id }}">
+    <input type="hidden" name="index" value="{{ index }}">
+    <label for="clarify-a-{{ call_id }}-{{ index }}" class="visually-hidden">Your answer to: {{ question }}</label>
+    <textarea id="clarify-a-{{ call_id }}-{{ index }}" name="answer" rows="2" required
+              aria-describedby="clarify-q-{{ call_id }}-{{ index }}{% if problem %} clarify-e-{{ call_id }}-{{ index }}{% endif %}"
+              {% if problem %}aria-invalid="true"{% endif %} placeholder="Your answer">{{ box_text }}</textarea>
+    <div class="clarify-actions">
+      <button type="submit" class="btn btn-secondary btn-small">Save answer</button>
+      {% if problem %}
+      <span id="clarify-e-{{ call_id }}-{{ index }}" class="bad-text small" role="alert">{{ icon("circle-x", 14) }} {{ problem }}</span>
+      {% elif (just_saved | default(false)) and not deferred %}
+      <span class="ok-text small" role="status">{{ icon("check", 14) }} Answer saved</span>
+      {% elif saved_answer %}
+      <span class="muted small">{{ icon("check", 14) }} Saved earlier</span>
+      {% endif %}
+    </div>
+  </form>
+  {% if previous %}</details>{% endif %}
+  {% if deferred %}</details>{% if (just_saved | default(false)) and not problem %}
+    <span class="ok-text small" role="status">{{ icon("check", 14) }} Answer saved</span>
+  {% endif %}{% endif %}
+</li>

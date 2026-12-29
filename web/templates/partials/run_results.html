@@ -1,0 +1,54 @@
+{% from "partials/macros.html" import icon %}
+<section class="card" id="case-results">
+<h2>Case results</h2>
+{% set field_checks = field_only_validity | default({}) %}
+{% if field_checks %}<p class="help">The approved plan checks browser validity before submission in the cases labeled below. Their screenshots show the field after entry.</p>{% endif %}
+{% for result in results %}
+<article class="run-result">
+<div class="run-observations">
+<h3 class="{{ 'ok-text' if result.outcome == 'passed' else 'bad-text' }}">{{ result.case_id or result.nodeid }}: {{ icon("check" if result.outcome == "passed" else "x", 14) }} {{ result.outcome | capitalize }}</h3>
+<p>{{ result.duration_ms | ms }}</p>
+{% set case = (review_cases | default({})).get(result.case_id) %}
+{% if case %}<p><strong>{{ case.name }}</strong></p>{% endif %}
+{% if result.case_id in approval.feedback_case_ids %}
+<p>Required each exact message to appear in the same form after the click.</p>
+{% endif %}
+{% set events = result.browser_events | default([]) %}
+{% if field_checks.get(result.case_id) %}<p class="help"><strong>Field-only check.</strong> The plan checks the entered value without pressing a button.</p>{% endif %}
+{% if 'click' in events %}<p class="help">Click observed.</p>{% endif %}
+{% if 'invalid' in events %}<p class="help">Browser validation reported an invalid control.</p>{% endif %}
+{% if 'submit' in events %}<p class="help">Form submit event observed. A page can cancel this event. It does not prove server acceptance.</p>
+{% elif result.case_id in rejection_checks | default([]) and result.outcome == "passed" and 'invalid' in events and 'click' in events %}
+<p class="help">The native rejection check passed. The browser blocked the tested submission.</p>
+{% elif not field_checks.get(result.case_id) and result.case_id in form_cases | default([]) %}
+<p class="help">Submission unknown. No form submit event was recorded.</p>
+{% elif not events and not field_checks.get(result.case_id) %}<p class="help">No browser interaction evidence was recorded.</p>{% endif %}
+{% for label, state in field_checks.get(result.case_id, []) %}
+<p><strong>Browser validity</strong> · {{ label }} · Expected {{ state }}{% if result.outcome == "passed" %} · Assertion passed{% endif %}</p>
+{% endfor %}
+{% if result.outcome != "passed" %}
+<p class="run-message">{{ result.message }}</p>
+<div class="run-comparison">
+<div><h4>Expected</h4><pre>{{ result.display_expected }}</pre></div>
+<div><h4>Actual</h4><pre>{{ result.display_actual }}</pre></div>
+</div>
+<p>{{ result.spec_path }}{% if result.failing_line %}, line {{ result.failing_line }}{% endif %}</p>
+{% if result.failing_source %}<pre>{{ result.failing_source }}</pre>{% endif %}
+{% endif %}
+</div>
+<div class="run-evidence">
+{% for path in result.screenshot_paths %}
+<figure><a href="/ui/runs/{{ run.run_id }}/files/{{ path | urlencode }}" target="_blank" rel="noopener"><img loading="lazy" src="/ui/runs/{{ run.run_id }}/files/{{ path | urlencode }}" alt="{{ result.case_id }} {{ 'failure' if path.endswith('-failure.png') else 'end' }} screenshot"></a>
+<figcaption>{{ "Failure screenshot" if path.endswith("-failure.png") else "End screenshot" }} (open full size)</figcaption></figure>
+{% endfor %}
+</div>
+{% if result.trace_path %}
+<div class="trace-download"><a href="/ui/runs/{{ run.run_id }}/files/{{ result.trace_path | urlencode }}" download>Download trace</a>
+  <p class="help">Open with <code>playwright show-trace &lt;file&gt;</code>.</p></div>
+{% endif %}
+</article>
+{% else %}<p class="empty">No test results were recorded.</p>{% endfor %}
+{% for case_id in run.case_ids if case_id not in results | map(attribute="case_id") | list %}
+<p>{{ case_id }}: No result recorded.</p>
+{% endfor %}
+</section>

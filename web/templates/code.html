@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import call_badge, tokens %}
+{% block title %}Code review{% endblock %}
+{% block content %}
+{{ workflow('Code', inspect='/inspections/' ~ inspection.inspection_id, plan='/plans/' ~ bundle.plan_id ~ '?version=' ~ bundle.plan_version,
+    run='#run-approval' if current else '', maintain='/code/' ~ bundle.code_id ~ '/maintenance') }}
+<div class="page-head">
+  <p><a href="/plans/{{ bundle.plan_id }}?version={{ bundle.plan_version }}">Test plan, version {{ bundle.plan_version }}</a> / Code review</p>
+  <div class="review-heading">
+    <h1>Code review, version {{ saved.version }}</h1>
+    <a href="/versions/{{ bundle.code_id }}">Version history</a>
+    <a href="/code/{{ bundle.code_id }}/maintenance">Maintain tests</a>
+  </div>
+  {% if local_build | default(false) %}
+    <p class="banner banner-info" role="status">Built locally from approved plan version {{ bundle.plan_version }}.
+      No model was called for this code version. Review the files and approve execution separately.</p>
+  {% endif %}
+  {% if check.prerun.issues | selectattr("rule", "equalto", "submission_scope") | list %}
+  <p class="banner banner-bad" role="alert">Run blocked. This plan does not cover the requested submission.
+    <a href="/plans/{{ bundle.plan_id }}">Review the latest test plan</a>, correct the missing steps,
+    approve the updated plan and generate code again.</p>
+  {% endif %}
+  <p class="lede">Review the generated files and their checks before approving a run.</p>
+  {% if reused %}
+  <p class="banner banner-info" role="status">Reused version {{ saved.version }} for an identical cached request.
+    {% if reused.local_only %}No new tokens were used for that request.
+    {% else %}The app used a stored result. Any provider attempts may still count toward your limits.{% endif %}
+    {% if local_build | default(false) %}This later request matched the local files.
+      <a href="/usage">Check usage for the later request</a>.
+    {% else %}The original generation calls are shown below.{% endif %}</p>
+  {% endif %}
+  {% if not current %}<p>Historical version. <a href="/code/{{ bundle.code_id }}">Review latest version</a>.</p>{% endif %}
+  <nav class="section-links" aria-label="Code review sections">
+    <a href="#code-checks">Checks</a>
+    {% for file in bundle.files %}<a href="#file-{{ file_numbers[file.path] }}" class="mono">{{ file.path }}</a>{% endfor %}
+    <a href="#generation-calls">Model calls</a>
+    <a href="#run-approval">Run approval</a>
+  </nav>
+</div>
+{% if refusal %}
+<section class="card" role="status" aria-labelledby="refusal-title">
+  <h2 id="refusal-title">Run refused for code version {{ refusal.code_version }}</h2>
+  <p>No test run was started.</p>
+  <p><strong>Recorded reason</strong><br>{{ refusal.reason }}</p>
+</section>
+{% endif %}
+{% include "partials/code_report.html" %}
+{% for file in bundle.files %}
+  {% include "partials/code_file.html" %}
+{% endfor %}
+<section class="card" id="generation-calls">
+  <h2>Model calls for code version {{ saved.version }}</h2>
+  {% if local_build | default(false) %}
+    <p>Local templates used the approved steps and observed locators. No model tokens were used.</p>
+  {% elif calls %}
+    <ul>{% for call in calls %}
+      <li>Attempt {{ call.attempt }}: {{ call_badge(call) }}
+        <p>Selected elements: {{ call.element_ids | length }}. Quarantined observations withheld: {{ call.withheld_quarantine_ids | length }}.</p>
+        {% include "partials/code_framing_receipt.html" %}
+        {% if call.cached %}No new tokens{% else %}{% if not call.error and not call.refusal_reason %}Fresh call; {% endif %}{{ tokens(call.prompt_tokens, call.token_source) }} in / {{ tokens(call.completion_tokens, call.token_source) }} out{% endif %};
+        {{ call.latency_ms | ms }}{% if call.cached %}, original call{% endif %}
+        {% if call.error or call.refusal_reason %}<p>{{ call.error or call.refusal_reason }}</p>{% endif %}
+      </li>
+    {% endfor %}</ul>
+  {% else %}<p class="muted">No code generation calls recorded for this bundle. Evidence framing: receipt unknown.</p>{% endif %}
+</section>
+<section class="card approval-card" id="run-approval">
+  <h2>Run approval</h2>
+  {% if latest_plan_version is defined and latest_plan_version > bundle.plan_version %}
+    <p class="banner banner-info" role="alert">These files use plan version {{ bundle.plan_version }}.
+      Changes in <a href="/plans/{{ bundle.plan_id }}">plan version {{ latest_plan_version }}</a>
+      are not included. To test those changes, review that plan and build its code first.</p>
+  {% endif %}
+  {% if current %}
+  <form method="post" action="/ui/code/{{ bundle.code_id }}/run" class="run-review">
+    <input type="hidden" name="version" value="{{ saved.version }}">
+    <div class="field"><label for="run-origin">Target origin</label><input id="run-origin" name="target_origin" value="{{ inspection.approved_origin }}" readonly></div>
+    <div class="run-scope">
+    <fieldset><legend>Spec files</legend>
+      {% for path in specs %}<label class="tick"><input type="checkbox" name="spec_paths" value="{{ path }}" checked> {{ path }}</label>{% endfor %}
+    </fieldset>
+    <fieldset><legend>Cases</legend>
+      {% for cid in case_ids %}<label class="tick"><input type="checkbox" name="case_ids" value="{{ cid }}" {% if not preselected_ids or cid in preselected_ids %}checked{% endif %}> {{ cid }}</label>{% endfor %}
+    </fieldset>
+    </div>
+    {% if feedback_options %}
+    <fieldset><legend>{% if required_feedback | default([]) %}Checks for new form messages{% else %}Optional check for new form messages{% endif %}</legend>
+      {% if preselected_ids %}<p><strong>Review the message checks again.</strong> A repair or a new code version can change which checks are selected. Only checked cases in this approval will require new messages.</p>{% endif %}
+      {% if required_feedback | default([]) %}
+      <p class="help">For each checked case, every listed message must first appear after one click in the form’s feedback area. Only selected cases run.</p>
+      {% else %}
+      <p class="help">Leave this off to check the final page text only. Turn it on if every listed message must first appear after one click in the form’s feedback area. Only selected cases run.</p>
+      {% endif %}
+      {% for cid, texts in feedback_options.items() %}
+      {% set needed = cid in (required_feedback | default([])) %}
+      <label class="tick"><input type="checkbox" name="feedback_case_ids" value="{{ cid }}" {% if cid in suggested_feedback or needed %}checked{% endif %}{% if needed %} aria-describedby="need-feedback-{{ cid }}"{% endif %}> {{ cid }} · Require new exact messages in the same form</label>
+      {% if needed %}<p id="need-feedback-{{ cid }}" class="warn-text">Required for this goal. Approve the same-form message check to run this case.</p>{% endif %}
+      <ul>{% for text in texts %}<li>{{ text }}</li>{% endfor %}</ul>
+      {% endfor %}
+      <p class="help">This needs one live feedback area (aria-live, alert or status) inside the clicked form, on the same page. Missing or ambiguous areas fail the check. Runs with this extra check cannot be exported as portable suites.</p>
+    </fieldset>
+    {% endif %}
+    <label class="tick"><input type="checkbox" name="headed" value="1" checked> Show the browser while it runs</label>
+    <p class="help">Untick this box to run without a visible browser.</p>
+    <button class="btn btn-primary" {% if not check.ok or not specs or not case_ids %}disabled{% endif %}>Approve and run</button>
+  </form>
+  {% else %}<p>Review the latest version before approving a run.</p>{% endif %}
+  <details>
+    <summary>Refuse this code version</summary>
+    <form method="post" action="/ui/code/{{ bundle.code_id }}/refuse">
+      <input type="hidden" name="version" value="{{ saved.version }}">
+      <label>Reason <textarea name="reason" required></textarea></label>
+      <button class="btn btn-secondary">Refuse</button>
+    </form>
+  </details>
+</section>
+{% endblock %}

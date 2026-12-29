@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paper Lantern Books - Catalogue</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="index.html">
+        <img src="img/logo.svg" alt="" width="40" height="40">
+        <span>Paper Lantern Books</span>
+      </a>
+      <nav class="main-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="catalogue.html" aria-current="page">Catalogue</a></li>
+          <li><a href="login.html">Sign in</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </nav>
+      <p class="basket" id="basket-summary" aria-live="polite">Basket: 0 items</p>
+    </div>
+  </header>
+
+  <main id="main">
+    <h1>Catalogue</h1>
+    <p class="lede">Browse every book on our shelves. Filters apply as soon as you change them.</p>
+
+    <div class="two-column">
+      <aside class="panel" aria-labelledby="filters-title">
+        <h2 id="filters-title">Filter books</h2>
+        <form id="filter-form" novalidate>
+          <div class="field">
+            <label for="genre">Genre</label>
+            <select id="genre" name="genre">
+              <option value="all" selected>All genres</option>
+              <option value="fiction">Fiction</option>
+              <option value="mystery">Mystery</option>
+              <option value="poetry">Poetry</option>
+              <option value="science">Science</option>
+              <option value="travel">Travel</option>
+            </select>
+          </div>
+
+          <fieldset>
+            <legend>Format</legend>
+            <div class="field inline">
+              <input type="radio" id="format-any" name="format" value="any" checked>
+              <label for="format-any">Any format</label>
+            </div>
+            <div class="field inline">
+              <input type="radio" id="format-paperback" name="format" value="paperback">
+              <label for="format-paperback">Paperback</label>
+            </div>
+            <div class="field inline">
+              <input type="radio" id="format-hardback" name="format" value="hardback">
+              <label for="format-hardback">Hardback</label>
+            </div>
+            <div class="field inline">
+              <input type="radio" id="format-audiobook" name="format" value="audiobook">
+              <label for="format-audiobook">Audiobook</label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="max-price">Maximum price</label>
+            <input type="range" id="max-price" name="max_price" min="5" max="35" step="1" value="35" aria-describedby="max-price-value">
+            <output id="max-price-value" for="max-price">&pound;35</output>
+          </div>
+
+          <div class="field inline">
+            <input type="checkbox" id="in-stock" name="in_stock">
+            <label for="in-stock">Show only in stock</label>
+          </div>
+
+          <div class="form-actions">
+            <button type="reset" class="secondary">Reset filters</button>
+          </div>
+        </form>
+      </aside>
+
+      <section aria-labelledby="results-title">
+        <h2 id="results-title" class="visually-hidden">Results</h2>
+        <div class="results-toolbar">
+          <p id="results-summary" aria-live="polite">Showing 1 to 5 of 12 books.</p>
+          <div class="form-actions">
+            <button type="button" class="secondary" id="compare-button" disabled aria-describedby="compare-note">Compare selected</button>
+            <button type="button" class="secondary" id="bulk-order-button" hidden>Bulk order (staff only)</button>
+          </div>
+        </div>
+        <p class="hint" id="compare-note">Comparing books is coming soon.</p>
+
+        <div class="table-wrap">
+          <table id="results-table">
+            <caption>Books matching your filters</caption>
+            <thead>
+              <tr>
+                <th scope="col"><button type="button" class="sort-button" data-type="text">Title</button></th>
+                <th scope="col"><button type="button" class="sort-button" data-type="text">Author</button></th>
+                <th scope="col"><button type="button" class="sort-button" data-type="text">Genre</button></th>
+                <th scope="col"><button type="button" class="sort-button" data-type="text">Format</button></th>
+                <th scope="col"><button type="button" class="sort-button" data-type="number">Price</button></th>
+                <th scope="col"><button type="button" class="sort-button" data-type="text">Stock</button></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-genre="travel" data-format="hardback" data-price="24.00" data-stock="yes">
+                <td>The Lamplighter's Atlas</td><td>Ione Calloway</td><td>Travel</td><td>Hardback</td><td data-value="24.00">&pound;24.00</td><td class="stock-yes">In stock</td>
+              </tr>
+              <tr data-genre="mystery" data-format="paperback" data-price="9.99" data-stock="yes">
+                <td>Moths of the Night Market</td><td>Tobias Fenwright</td><td>Mystery</td><td>Paperback</td><td data-value="9.99">&pound;9.99</td><td class="stock-yes">In stock</td>
+              </tr>
+              <tr data-genre="fiction" data-format="paperback" data-price="11.50" data-stock="no">
+                <td>A Quiet Harbour</td><td>Sefa Lindqvist</td><td>Fiction</td><td>Paperback</td><td data-value="11.50">&pound;11.50</td><td class="stock-no">Out of stock</td>
+              </tr>
+              <tr data-genre="poetry" data-format="hardback" data-price="18.00" data-stock="yes">
+                <td>Salt and Starlight</td><td>Ione Calloway</td><td>Poetry</td><td>Hardback</td><td data-value="18.00">&pound;18.00</td><td class="stock-yes">In stock</td>
+              </tr>
+              <tr data-genre="mystery" data-format="audiobook" data-price="21.00" data-stock="yes">
+                <td>The Tidewater Clock</td><td>Arlo Penhaligon</td><td>Mystery</td><td>Audiobook</td><td data-value="21.00">&pound;21.00</td><td class="stock-yes">In stock</td>
+              </tr>
+              <tr data-genre="science" data-format="paperback" data-price="13.25" data-stock="yes">
+                <td>Field Notes on Fog</td><td>Wren Adeyemi</td><td>Science</td><td>Paperback</td><td data-value="13.25">&pound;13.25</td><td class="stock-yes">In stock</td>
+              </tr>
+              <tr data-genre="fiction" data-format="audiobook" data-price="16.00" data-stock="no">
+                <td>Paper Boats at Dawn</td><td>Lior Vasquez</td><td>Fiction</td><td>Audiobook</td><td data-value="16.00">&pound;16.00</td><td class="stock-no">Out of stock</td>
+              </tr>
+              <tr data-genre="travel" data-format="paperback" data-price="12.00" data-stock="yes">
+                <td>Lanterns of the Northern Road</td><td>Sefa Lindqvist</td><td>Travel</td><td>Paperback</td><td data-value="12.00">&pound;12.00</td><td class="stock-yes">In stock</td>
+              </tr>
+              <tr data-genre="poetry" data-format="paperback" data-price="7.50" data-stock="yes">
+                <td>Small Hours</td><td>Tobias Fenwright</td><td>Poetry</td><td>Paperback</td><td data-value="7.50">&pound;7.50</td><td class="stock-yes">In stock</td>
+              </tr>
+              <tr data-genre="fiction" data-format="hardback" data-price="27.50" data-stock="yes">
+                <td>The Glassblower's Map</td><td>Arlo Penhaligon</td><td>Fiction</td><td>Hardback</td><td data-value="27.50">&pound;27.50</td><td class="stock-yes">In stock</td>
+              </tr>
+              <tr data-genre="science" data-format="hardback" data-price="32.00" data-stock="no">
+                <td>How Rivers Remember</td><td>Wren Adeyemi</td><td>Science</td><td>Hardback</td><td data-value="32.00">&pound;32.00</td><td class="stock-no">Out of stock</td>
+              </tr>
+              <tr data-genre="mystery" data-format="paperback" data-price="10.99" data-stock="yes">
+                <td>Ink and Ember</td><td>Lior Vasquez</td><td>Mystery</td><td>Paperback</td><td data-value="10.99">&pound;10.99</td><td class="stock-yes">In stock</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="empty-state" id="no-results" hidden>No books match these filters. Try a different genre or a higher price.</p>
+
+        <nav class="pagination" id="pagination" aria-label="Pagination">
+          <ul>
+            <li><a href="#page-1" data-page="prev" aria-disabled="true">Previous</a></li>
+            <li><a href="#page-1" data-page="1" aria-label="Page 1" aria-current="page">1</a></li>
+            <li><a href="#page-2" data-page="2" aria-label="Page 2">2</a></li>
+            <li><a href="#page-3" data-page="3" aria-label="Page 3">3</a></li>
+            <li><a href="#page-2" data-page="next">Next</a></li>
+          </ul>
+        </nav>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <nav class="footer-nav" aria-label="Footer">
+        <ul>
+          <li><a href="catalogue.html">Catalogue</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="#privacy">Privacy notice</a></li>
+          <li><a href="#top">Back to top</a></li>
+        </ul>
+      </nav>
+      <p class="small" id="privacy">Privacy notice: this is a demo site. Nothing you type is sent anywhere or stored.</p>
+      <p class="small">Paper Lantern Books is a fictional shop for web testing.</p>
+    </div>
+  </footer>
+</body>
+</html>

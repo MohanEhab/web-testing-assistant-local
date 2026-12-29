@@ -1,0 +1,18 @@
+<section class="card code-review-file" id="file-{{ file_numbers[file.path] }}">
+  <h2 class="mono">{{ file.path }}</h2>
+  <div class="code-lines" tabindex="0" aria-label="Read-only code">
+    {% for line in file.text.splitlines() %}
+    <div class="code-line" id="file-{{ file_numbers[file.path] }}-line-{{ loop.index }}"><a class="code-number" href="#file-{{ file_numbers[file.path] }}-line-{{ loop.index }}">{{ loop.index }}</a><code>{{ line }}</code></div>
+    {% endfor %}
+  </div>
+  {% if current %}
+  <details><summary>Edit {{ file.path }}</summary>
+    <form method="post" action="/ui/code/{{ bundle.code_id }}/edit">
+      <input type="hidden" name="version" value="{{ saved.version }}">
+      <input type="hidden" name="path" value="{{ file.path }}">
+      <label>File text <textarea class="mono code-editor" name="text" rows="16">{{ file.text }}</textarea></label>
+      <button class="btn btn-primary">Save file and check</button>
+    </form>
+  </details>
+  {% endif %}
+</section>

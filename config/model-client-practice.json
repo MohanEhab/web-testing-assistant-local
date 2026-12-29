@@ -1,0 +1,30 @@
+{
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "limits_for": "gemini#gemini-3.5-flash-lite",
+  "thinking_level": "minimal",
+  "submitted_email_plan": {"thinking_level": "high", "max_output_tokens": 8192},
+  "max_input_tokens": 16000,
+  "max_output_tokens": 2048,
+  "timeout_s": 30,
+  "gemini_planning_timeout_s": 60,
+  "daily_reset_utc": "08:00",
+  "daily_reset_policy": "midnight_pacific",
+  "demo_mode": "off",
+  "send_pages_from": [
+    "http://127.0.0.1:*",
+    "http://localhost:*",
+    "https://automationexercise.com",
+    "https://practicesoftwaretesting.com"
+  ],
+  "evidence_log": "evidence/model-calls.jsonl",
+  "screen": {
+    "mode": "quarantine",
+    "thinking_level": "medium",
+    "min_words": 3,
+    "max_chars_per_call": 24000,
+    "max_calls": 3,
+    "max_output_tokens": 4096
+  },
+  "limits": {}
+}

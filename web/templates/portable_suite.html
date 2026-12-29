@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Review portable suite{% endblock %}
+{% block content %}
+{{ workflow('Run') }}
+<nav class="crumbs"><a href="/runs/{{ run_id }}">Test run</a> / Export</nav>
+<div class="page-head"><h1>Review portable suite</h1>
+<p>Run the selected tests with Python and Playwright outside the assistant.</p></div>
+<section class="card">
+<h2>Execution settings</h2>
+<p>Set <code>WTA_TARGET_ORIGIN</code> to <code>{{ suite.origin }}</code> on the runner. The archive contains an origin checksum. Redirects and WebSockets are blocked.</p>
+<p>Approved code version {{ suite.manifest.code_version }} · Plan version {{ suite.manifest.plan_version }}</p>
+<ul>{% for test in suite.manifest.tests %}<li><code>{{ test }}</code></li>{% endfor %}</ul>
+{% if suite.manifest.data_slots %}<p>Provide the synthetic test values locally using these variables: {{ suite.manifest.data_slots | join(", ") }}. Match each variable to its call in the source below.</p>{% endif %}
+</section>
+<section class="card">
+<h2>Source to share</h2>
+<p>Review the page paths, selectors, test names and expected text. The zip also includes install instructions and a manually triggered GitHub Actions workflow.</p>
+{% for name, text in suite.sources.items() %}<details><summary>{{ name }}</summary><pre><code>{{ text }}</code></pre></details>{% endfor %}
+<form method="post" action="/runs/{{ run_id }}/portable-suite/download">
+<input type="hidden" name="digest" value="{{ suite.digest }}">
+<label><input type="checkbox" name="confirm" value="yes" required> I reviewed this source and can share its fixtures, selectors and assertions.</label>
+<button type="submit">Download Playwright suite (.zip)</button>
+</form>
+</section>
+{% endblock %}

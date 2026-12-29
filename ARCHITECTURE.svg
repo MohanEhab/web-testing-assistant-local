@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="908" viewBox="0 0 1200 908" role="img" aria-labelledby="title description" font-family="Arial, Helvetica, sans-serif">
+  <title id="title">Web Testing Assistant Local 2.1.0 architecture</title>
+  <desc id="description">A QA engineer approves a versioned plan and separately authorizes a browser run. The local FastAPI services validate drafts from the model adapter, dispatch inspection and test jobs to Playwright workers, and persist decisions and evidence in SQLite and local files. External model use is optional.</desc>
+  <rect x="0" y="0" width="1200" height="908" rx="0" fill="#F2F6FB" stroke="none" stroke-width="2"/>
+  <rect x="0" y="0" width="1200" height="88" rx="0" fill="#14253C" stroke="none" stroke-width="2"/>
+  <g transform="translate(39 24)">
+  <path d="M0 12 V4 L4 0 H13 M26 0 H35 L39 4 V12 M39 26 V35 L35 39 H26 M13 39 H4 L0 35 V26" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <rect x="52" y="37" width="13" height="13" rx="3" fill="#FF7EC2" stroke="none" stroke-width="2"/>
+  <text x="101" y="56" font-size="35" font-weight="700" fill="#FFFFFF" text-anchor="start">Web Testing Assistant</text>
+  <text x="1163" y="53" font-size="25" font-weight="400" fill="#DBE7F7" text-anchor="end">System architecture   /   v2.1.0</text>
+  <rect x="36" y="120" width="406" height="220" rx="10" fill="#FFFFFF" stroke="#B8C9DE" stroke-width="2"/>
+  <g transform="translate(65 141)">
+  <path d="M11 9 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 M2 36 V32 Q2 23 19 23 T36 32 V36" fill="none" stroke="#1553B7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="120" y="171" font-size="32" font-weight="700" fill="#16263D" text-anchor="start">QA engineer</text>
+  <text x="64" y="213" font-size="25" font-weight="400" fill="#3C526D" text-anchor="start" data-r="420">Chooses the page and goal</text>
+  <path d="M64 232 H414" fill="none" stroke="#B8C9DE" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="80" cy="266" r="16" fill="#BD146F"/>
+  <text x="80" y="274" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+  <circle cx="80" cy="308" r="16" fill="#BD146F"/>
+  <text x="80" y="316" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+  <text x="110" y="274" font-size="25" font-weight="700" fill="#16263D" text-anchor="start" data-r="421">Approve a plan version</text>
+  <text x="110" y="316" font-size="25" font-weight="700" fill="#16263D" text-anchor="start" data-r="421">Authorize one run</text>
+  <text x="524" y="185" font-size="22" font-weight="700" fill="#1553B7" text-anchor="middle">Decisions</text>
+  <path d="M449 202 H600 M590 195 L600 202 L590 209" fill="none" stroke="#1553B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M600 261 H449 M459 254 L449 261 L459 268" fill="none" stroke="#1553B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="524" y="294" font-size="22" font-weight="700" fill="#1553B7" text-anchor="middle">Evidence</text>
+  <rect x="608" y="120" width="556" height="220" rx="10" fill="#FFFFFF" stroke="#B8C9DE" stroke-width="2"/>
+  <g transform="translate(635 142)">
+  <path d="M1 1 H39 V34 H1 Z M1 11 H39 M7 6 H8 M14 6 H15 M10 19 H27 M10 26 H20" fill="none" stroke="#1553B7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="693" y="171" font-size="32" font-weight="700" fill="#16263D" text-anchor="start">FastAPI on localhost</text>
+  <text x="636" y="213" font-size="25" font-weight="400" fill="#3C526D" text-anchor="start" data-r="1142">Jinja templates with HTMX  /  JSON API</text>
+  <path d="M636 232 H1136" fill="none" stroke="#B8C9DE" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="652" cy="266" r="16" fill="#BD146F"/>
+  <text x="652" y="274" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+  <circle cx="652" cy="308" r="16" fill="#BD146F"/>
+  <text x="652" y="316" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+  <text x="683" y="274" font-size="25" font-weight="400" fill="#16263D" text-anchor="start" data-r="1140">Check actions and expected results</text>
+  <text x="683" y="316" font-size="25" font-weight="400" fill="#16263D" text-anchor="start" data-r="1140">Bind code, target and selected cases</text>
+  <path d="M670 348 V375 H116 V444" fill="none" stroke="#1553B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M663 357 l7 -9 7 9 M109 435 l7 9 7 -9" fill="none" stroke="#1553B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M788 348 V398 H508 V444" fill="none" stroke="#1553B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M781 357 l7 -9 7 9 M501 435 l7 9 7 -9" fill="none" stroke="#1553B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M955 348 V391 H955 V444" fill="none" stroke="#1553B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M948 357 l7 -9 7 9 M948 435 l7 9 7 -9" fill="none" stroke="#1553B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="138" y="430" font-size="22" font-weight="700" fill="#1553B7" text-anchor="start" data-r="395">Inputs and drafts</text>
+  <text x="530" y="430" font-size="22" font-weight="700" fill="#1553B7" text-anchor="start" data-r="785">Jobs and results</text>
+  <text x="977" y="430" font-size="22" font-weight="700" fill="#1553B7" text-anchor="start" data-r="1164">Read and write</text>
+  <rect x="36" y="452" width="360" height="168" rx="10" fill="#FFFFFF" stroke="#B8C9DE" stroke-width="2"/>
+  <rect x="420" y="452" width="360" height="168" rx="10" fill="#FFFFFF" stroke="#B8C9DE" stroke-width="2"/>
+  <rect x="804" y="452" width="360" height="353" rx="10" fill="#FFFFFF" stroke="#B8C9DE" stroke-width="2"/>
+  <g transform="translate(60 478)">
+  <path d="M1 1 H37 V13 H1 Z M1 22 H37 V34 H1 Z M9 7 H11 M9 28 H11 M20 7 H29 M20 28 H29" fill="none" stroke="#1553B7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="112" y="507" font-size="29" font-weight="700" fill="#16263D" text-anchor="start" data-r="378">Model adapter</text>
+  <text x="60" y="554" font-size="25" font-weight="400" fill="#3C526D" text-anchor="start" data-r="376">The Windows default</text>
+  <text x="60" y="590" font-size="25" font-weight="400" fill="#3C526D" text-anchor="start" data-r="376">simulates replies locally.</text>
+  <g transform="translate(443 478)">
+  <path d="M1 1 H38 V31 H1 Z M9 37 H30 M19 32 V36 M10 14 L16 20 L28 9" fill="none" stroke="#1553B7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="495" y="507" font-size="28" font-weight="700" fill="#16263D" text-anchor="start" data-r="768">Playwright workers</text>
+  <text x="444" y="554" font-size="25" font-weight="400" fill="#3C526D" text-anchor="start" data-r="760">Inspection and pytest</text>
+  <text x="444" y="590" font-size="25" font-weight="400" fill="#3C526D" text-anchor="start" data-r="760">jobs drive Chromium.</text>
+  <g transform="translate(829 477)">
+  <path d="M1 7 C1 -2 37 -2 37 7 C37 16 1 16 1 7 V31 C1 40 37 40 37 31 V7 M1 19 C1 28 37 28 37 19" fill="none" stroke="#1553B7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="881" y="507" font-size="29" font-weight="700" fill="#16263D" text-anchor="start" data-r="1138">SQLite</text>
+  <text x="828" y="554" font-size="25" font-weight="400" fill="#3C526D" text-anchor="start" data-r="1141">Inspections, versions,</text>
+  <text x="828" y="590" font-size="25" font-weight="400" fill="#3C526D" text-anchor="start" data-r="1141">approvals and results</text>
+  <path d="M216 628 v33 M210 636 l6 -8 6 8 M210 653 l6 8 6 -8" fill="none" stroke="#1553B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M600 628 v33 M594 636 l6 -8 6 8 M594 653 l6 8 6 -8" fill="none" stroke="#1553B7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="36" y="670" width="360" height="135" rx="9" fill="#F7FAFF" stroke="#1553B7" stroke-width="2" stroke-dasharray="9 7"/>
+  <text x="60" y="711" font-size="26" font-weight="700" fill="#1553B7" text-anchor="start" data-r="377">Optional live model</text>
+  <text x="60" y="751" font-size="25" font-weight="400" fill="#16263D" text-anchor="start" data-r="377">Gemini or a compatible</text>
+  <text x="60" y="784" font-size="25" font-weight="400" fill="#16263D" text-anchor="start" data-r="377">Chat Completions API</text>
+  <rect x="420" y="670" width="360" height="135" rx="9" fill="#E2EDFE" stroke="#A4BDDE" stroke-width="2"/>
+  <text x="444" y="711" font-size="26" font-weight="700" fill="#1553B7" text-anchor="start" data-r="756">Authorized website</text>
+  <text x="444" y="751" font-size="25" font-weight="400" fill="#16263D" text-anchor="start" data-r="758">Bundled shop or your</text>
+  <text x="444" y="784" font-size="25" font-weight="400" fill="#16263D" text-anchor="start" data-r="758">own test page</text>
+  <path d="M828 645 H1140" fill="none" stroke="#B8C9DE" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(830 683)">
+  <path d="M1 5 H14 L18 10 H36 V34 H1 Z M2 16 H36" fill="none" stroke="#1553B7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="881" y="711" font-size="29" font-weight="700" fill="#16263D" text-anchor="start" data-r="1139">Local files</text>
+  <text x="828" y="751" font-size="25" font-weight="400" fill="#3C526D" text-anchor="start" data-r="1141">Code, page copies, logs,</text>
+  <text x="828" y="784" font-size="25" font-weight="400" fill="#3C526D" text-anchor="start" data-r="1141">screenshots and traces</text>
+  <rect x="0" y="836" width="1200" height="72" rx="0" fill="#14253C" stroke="none" stroke-width="2"/>
+  <text x="36" y="881" font-size="24" font-weight="700" fill="#FF7EC2" text-anchor="start" data-r="223">Trust boundary</text>
+  <text x="238" y="881" font-size="24" font-weight="400" fill="#FFFFFF" text-anchor="start" data-r="1171">Workers use your OS account. Remote screening needs consent per inspection.</text>
+</svg>

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, status_badge %}
+{% block title %}Inspections{% endblock %}
+{% block head_extra %}<script src="/static/home.js" defer></script>{% endblock %}
+{% block content %}
+{{ workflow('Inspect') }}
+<div class="page-head page-head-home">
+  <h1 id="start-title">Inspect a web page</h1>
+  <p class="lede">Select controls on a page, review a test plan and approve Playwright tests before they run.</p>
+</div>
+
+<div class="home-grid">
+  <section class="card start-panel" aria-labelledby="start-title">
+    {% if error %}
+    <div class="banner banner-bad" role="alert" tabindex="-1" autofocus><span class="banner-icon">{{ icon("circle-x") }}</span>
+      <span><strong>Could not start:</strong> {{ error }}</span></div>
+    {% endif %}
+    {% if config.get("screenshot_form_privacy") is sameas false %}
+    <p class="notice"><strong>Screenshot form privacy is off.</strong> Use fictional data only. Saved screenshots may show form values.</p>
+    {% endif %}
+    <form method="post" action="/inspections" class="stack">
+      <div class="field launch">
+        <label for="start-url">Page address</label>
+        <div class="launch-controls">
+          <input id="start-url" name="url" type="url" required value="{{ values.url }}" class="input-large"
+                 placeholder="https://example.test/login" autocomplete="url" spellcheck="false" aria-describedby="start-url-help">
+          <button type="submit" class="btn btn-primary">{{ icon("scan-search", 18) }} Inspect page</button>
+        </div>
+        <p id="start-url-help" class="help">Use an HTTP or HTTPS page you have permission to test. Chromium stays on its origin.</p>
+      </div>
+      {% if values.parent_inspection_id %}<input type="hidden" name="parent_inspection_id" value="{{ values.parent_inspection_id }}">{% endif %}
+      {% set id_prefix = "start" %}
+      {% include "partials/scope_fields.html" %}
+    </form>
+  </section>
+
+  <div class="home-side">
+  {% set demo = request.app.state.demo_target | default('') if request is defined else '' %}
+  {% if demo %}
+  <section class="card demo-targets" aria-labelledby="demo-title">
+    <h2 id="demo-title">Practice pages</h2>
+    <p class="help">Choose a page to fill the address. Use fictional data.</p>
+    <div class="form-actions" hidden>
+      {% if demo.endswith('/practice/confirmation.html') %}
+      <button type="button" class="btn btn-small" data-page="{{ demo }}">Confirmation form</button>
+      <button type="button" class="btn btn-small" data-page="{{ demo.removesuffix('/practice/confirmation.html') }}/v1/login.html">Shop sign-in</button>
+      {% else %}
+      <button type="button" class="btn btn-small" data-page="{{ demo }}">Restore practice address</button>
+      {% endif %}
+    </div>
+    <noscript><p class="mono">{{ demo }}</p></noscript>
+  </section>
+  {% endif %}
+  <section class="card budget-panel" aria-labelledby="meter-title">
+    <div class="card-head">
+      <h2 id="meter-title">Local usage and budgets</h2>
+      <a href="/usage">Usage and limits {{ icon("chevron-right", 14) }}</a>
+    </div>
+    {% set compact = true %}
+    {% include "partials/meter.html" %}
+    {% if config.get("provider") != "offline" and config.get("model_origins") %}
+    <details class="model-origins">
+      <summary>Which pages can I share with the model?</summary>
+      <p class="help">These rules cover every path on each origin. Review the page data before sharing.</p>
+      <ul>{% for origin in config.get("model_origins") %}<li><code>{{ origin }}</code></li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </section>
+  </div>
+</div>
+
+<section class="card history" aria-labelledby="past-title">
+  <div class="card-head">
+    <h2 id="past-title">Past inspections</h2>
+    <a class="btn btn-secondary btn-small" href="/compare">{{ icon("git-compare") }} Compare two inspections</a>
+  </div>
+  {% if inspections %}
+  <div class="table-scroll">
+    <table class="data-table">
+      <caption class="visually-hidden">Past inspections, newest first</caption>
+      <thead>
+        <tr><th scope="col">Page</th><th scope="col">Pass</th><th scope="col">Site version</th><th scope="col" class="num">Elements</th><th scope="col">Status</th><th scope="col">Started</th></tr>
+      </thead>
+      <tbody>
+        {% for item in inspections %}
+        <tr>
+          <td>
+            <a class="strong-link" href="/inspections/{{ item.inspection_id }}">{{ item.title or "(no page title)" }}</a>
+            <div class="small muted break">{{ item.url }}</div>
+          </td>
+          <td>Pass {{ item.inspection_pass }}{% if item.parent_inspection_id %}<div class="small muted">refines <span class="mono">{{ item.parent_inspection_id }}</span></div>{% endif %}</td>
+          <td class="mono">{{ item.site_version or "-" }}</td>
+          <td class="num">{{ item.element_count }} elements</td>
+          <td>{{ status_badge(item.status) }}</td>
+          <td class="nowrap">{{ item.started_at | when }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No inspections yet. Your first inspection will appear here so you can reopen it or compare later passes.</p>
+  {% endif %}
+</section>
+{% endblock %}

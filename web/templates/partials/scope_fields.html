@@ -1,0 +1,40 @@
+{# The scope options shared by the start form (home page) and the refine form (inspection page).
+   `values` holds what each field shows; `id_prefix` keeps the ids unique when both forms are on one page. #}
+{% set p = id_prefix | default("start") %}
+<div class="scope-fields">
+<div class="field">
+  <label for="{{ p }}-root">Container to inspect <span class="optional">optional</span></label>
+  <input id="{{ p }}-root" name="root_selector" type="text" class="mono" value="{{ values.root_selector }}"
+         placeholder="for example main or #login-form" aria-describedby="{{ p }}-root-help" autocomplete="off" spellcheck="false">
+  <p id="{{ p }}-root-help" class="help">Use a CSS selector for one container. Leave empty for the whole page.</p>
+</div>
+<div class="field">
+  <label for="{{ p }}-other">Other roles or tags, separated by commas</label>
+  <input id="{{ p }}-other" name="other_types" type="text" class="mono" value="{{ values.other_types }}" placeholder="for example select, textarea" autocomplete="off" spellcheck="false">
+</div>
+<fieldset class="field scope-types">
+  <legend>Element types <span class="optional">optional</span></legend>
+  <p class="help" id="{{ p }}-types-help">Leave all types and tags blank to record all supported controls.</p>
+  <div class="tick-grid" aria-describedby="{{ p }}-types-help">
+    {% for name, label in common_types %}
+    <label class="tick"><input type="checkbox" name="include_types" value="{{ name }}" {% if name in values.types %}checked{% endif %}> <span>{{ label }}</span></label>
+    {% endfor %}
+  </div>
+</fieldset>
+</div>
+<div class="field switches">
+  <label class="tick"><input type="checkbox" name="include_hidden" value="1" {% if values.include_hidden %}checked{% endif %}> <span>Include hidden, collapsed and off-screen controls</span></label>
+  <label class="tick"><input type="checkbox" name="headed" value="1" {% if values.headed %}checked{% endif %}> <span>Show the browser while it inspects</span></label>
+  <div class="screen-permission">
+  {% if config.get("provider") == "offline" %}
+  <p class="help">Page text is checked locally. Offline practice makes no remote model requests.</p>
+  {% elif config.get("provider") == "openai-compatible" %}
+  <p class="help">This inspection uses local screening. Automatic remote page-text screening is unavailable for the configured compatible endpoint.</p>
+  {% elif config.get("demo_mode") == "replay_only" or config.get("screen_mode") == "off" %}
+  <p class="help">Page text is checked locally. Remote screening is off for this configuration.</p>
+  {% else %}
+  <label class="tick"><input type="checkbox" name="allow_remote_screen" value="1" aria-describedby="{{ p }}-screen-scope"> <span>Allow Google Gemini to screen page text for this inspection</span></label>
+  <p id="{{ p }}-screen-scope" class="help">Gemini may receive the page title and eligible names, labels, text, nearby text and attributes from the controls in this scope, including unselected controls and captured hidden fields in the page and its same-origin frames. Leave unchecked for local checks only. A rescan needs its own permission.</p>
+  {% endif %}
+  </div>
+</div>

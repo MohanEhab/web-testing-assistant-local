@@ -1,0 +1,6 @@
+<div hidden hx-get="/ui/inspections/{{ inspection.inspection_id }}/timing" hx-target="#inspection-timing"
+     hx-trigger="load, phase2-state-changed from:body" hx-swap="outerHTML" hx-sync="this:replace"></div>
+<section class="card" id="inspection-timing">
+<h2>Model and browser timing</h2>
+<p><a href="/ui/inspections/{{ inspection.inspection_id }}/timing">View session timing and model calls</a></p>
+</section>

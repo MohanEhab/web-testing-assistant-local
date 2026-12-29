@@ -1,0 +1,23 @@
+{# The event trail: what the tester and the assistant did, newest first. Uses `events`; `oob` makes
+   it an out-of-band swap after a new model call. #}
+<div id="events" class="events" {% if oob | default(false) %}hx-swap-oob="true"{% endif %}>
+  {% if events %}
+  <ol class="event-list">
+    {% for event in events %}
+    <li class="event event-{{ event.kind }}">
+      <span class="event-time small muted">{{ event.created_at | when(false) }}</span>
+      <span class="event-label">{{ event.kind | event_label }}</span>
+      {% set details = event.detail | event_details %}
+      {% if details %}
+      <span class="event-details small">
+        {# Ids and the site version are copied as written, so they are set in the code face. #}
+        {% for name, text in details %}<span class="event-detail"><span class="muted">{{ name }}:</span> {% if name.endswith(" id") or name.endswith(" ids") or name == "site version" %}<span class="mono">{{ text }}</span>{% else %}{{ text }}{% endif %}</span>{% endfor %}
+      </span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty">Nothing recorded yet.</p>
+  {% endif %}
+</div>

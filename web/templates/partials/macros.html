@@ -1,0 +1,110 @@
+{# Small pieces of markup used on several pages. #}
+
+{# The icon set: Lucide 1.72.0 (ISC licence, see static/vendor/LUCIDE-LICENSE.txt). Each entry is the
+   inner markup of one icon on Lucide's 24 by 24 grid, copied from lucide-static@1.72.0/icons/*.svg.
+   An unknown name fails the render (StrictUndefined), so a typo shows up in the tests. #}
+{% set ICONS = {
+  "accessibility": '<circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.36 3.5"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="M13.76 17.5a5 5 0 0 0-6.88-6"/>',
+  "arrow-right": '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  "ban": '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
+  "check": '<path d="M20 6 9 17l-5-5"/>',
+  "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+  "circle-alert": '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  "circle-check": '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
+  "circle-dot": '<circle cx="12" cy="12" r="1"/><circle cx="12" cy="12" r="10"/>',
+  "circle-question-mark": '<circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/>',
+  "circle-x": '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+  "cloud-off": '<path d="M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057"/><path d="M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78"/><path d="m2 2 20 20"/>',
+  "download": '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+  "external-link": '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  "eye-off": '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+  "eye": '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  "file-json": '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1"/><path d="M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1"/>',
+  "git-compare": '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/>',
+  "history": '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  "info": '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  "minus": '<path d="M5 12h14"/>',
+  "pencil": '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  "refresh-cw": '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  "rotate-ccw": '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  "scan-search": '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/>',
+  "send-horizontal": '<path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"/><path d="M6 12h16"/>',
+  "shield-alert": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  "square-dashed-mouse-pointer": '<path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h2"/><path d="M14 3h1"/><path d="M3 9v1"/><path d="M21 9v2"/><path d="M3 14v1"/>',
+  "triangle-alert": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  "x": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+} %}
+
+{# One icon as an inline SVG: 16 pixels by default, drawn in the text colour, and always hidden from
+   assistive technology. The word next to it carries the meaning; an icon never stands alone. #}
+{% macro icon(name, size=16, cls="") %}<svg class="icon{% if cls %} {{ cls }}{% endif %}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ ICONS[name] | safe }}</svg>{% endmacro %}
+
+{# The chevron of a disclosure (details and summary); the stylesheet turns it when the details open. #}
+{% macro chevron() %}{{ icon("chevron-right", 14, "chev") }}{% endmacro %}
+
+{# The status of an inspection, as a word with a matching colour (never colour alone). #}
+{% macro status_badge(status) %}
+  {% if status == "done" %}<span class="badge badge-ok">{{ icon("check", 12) }} Done</span>
+  {% elif status == "failed" %}<span class="badge badge-bad">{{ icon("x", 12) }} Failed</span>
+  {% else %}<span class="badge badge-info"><span class="spinner" aria-hidden="true"></span> Running</span>
+  {% endif %}
+{% endmacro %}
+
+{# An element id with its name, for example "e008 Add to basket". #}
+{% macro element_chip(element_id, names, inspection_id="", unselected=()) %}
+  <span class="chip{% if element_id not in names %} chip-bad{% elif element_id in unselected %} chip-warn{% endif %}">
+    <span class="chip-id">{{ element_id }}</span>
+    {% if element_id in names %}{{ names[element_id] }}{% if element_id in unselected %} <span class="chip-note">not selected</span>{% endif %}{% else %}{{ icon("x", 12) }} not observed{% endif %}
+  </span>
+{% endmacro %}
+
+{# A token count, with the word "estimate" when the count is an app estimate. #}
+{% macro tokens(value, source) %}
+  {{ value | count }}{% if value is not none and source == "estimate" %} <span class="pill pill-warn">estimate</span>{% endif %}
+{% endmacro %}
+
+{# One candidate locator: the expression, its health score, how many elements it matched,
+   its stability and the page change that would break it. #}
+{% macro locator_card(loc, show_reason=false) %}
+  <div class="locator">
+    <code class="expr">{{ loc.expression }}</code>
+    {% set level = loc.score | score_level %}
+    <p class="loc-facts">
+      <span class="score score-{{ level }}" title="Locator health score: uniqueness and stability combined">{% if level == "poor" %}{{ icon("circle-alert", 12) }} {% endif %}health {{ loc.score }}/100</span>,
+      {% if loc.unique %}<span class="pill pill-ok">unique</span>,
+      {% elif loc.match_count == 0 %}<span class="pill pill-bad">{{ icon("x", 12) }} matches nothing</span>,
+      {% else %}<span class="pill pill-bad">{{ icon("x", 12) }} {{ loc.match_count }} matches</span>,
+      {% endif %}
+      <span class="pill">{{ loc.stability }} stability</span>,
+      <span class="pill pill-plain">{{ loc.strategy | replace("_", " ") }}</span>
+    </p>
+    {% if loc.would_break_if %}<p class="breaks">{{ loc.would_break_if | breaks }}</p>{% endif %}
+    {% if show_reason and loc.reason %}<p class="small muted">{{ loc.reason }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{# The icon for each kind of model call, shared by the badges and the answer banner. #}
+{% macro call_icon(kind, size=16) %}
+  {% if kind == "fresh" %}{{ icon("send-horizontal", size) }}
+  {% elif kind == "reused" %}{{ icon("history", size) }}
+  {% elif kind == "replayed" %}{{ icon("rotate-ccw", size) }}
+  {% elif kind == "refused" %}{{ icon("ban", size) }}
+  {% elif kind == "unavailable" %}{{ icon("cloud-off", size) }}
+  {% elif kind == "screen" %}{{ icon("shield-alert", size) }}
+  {% else %}{{ icon("circle-x", size) }}{% endif %}
+{% endmacro %}
+
+{# The one-word kind of a model call, for tables. #}
+{% macro call_badge(call) %}
+  {% set status = call_status(call) %}
+  <span class="badge call-{{ status.kind }}">{{ call_icon(status.kind, 12) }} {{ status.short }}</span>
+{% endmacro %}
+
+{# The grounding result of a model call, for tables. #}
+{% macro grounding_badge(call) %}
+  {% if call.grounding is none %}<span class="muted">not checked</span>
+  {% elif call.grounding.valid %}<span class="badge badge-ok">{{ icon("check", 12) }} Grounded</span>
+  {% else %}<span class="badge badge-bad">{{ icon("x", 12) }} {{ call.grounding.blocked | length }} blocked</span>
+  {% endif %}
+{% endmacro %}

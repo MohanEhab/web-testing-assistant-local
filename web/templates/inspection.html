@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, status_badge %}
+{% block title %}{{ inspection.title or inspection.url }}{% endblock %}
+{% block head_extra %}
+<script src="/static/answer-review.js" defer></script>
+<noscript><style>#save-goal-button, #toggle-hidden { display: none; }</style></noscript>
+{% endblock %}
+{% block content %}
+{% set insp_id = inspection.inspection_id %}
+{{ workflow('Inspect', plan='#test-plan-section') }}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Inspections</a> {{ icon("chevron-right", 14, "crumb-sep") }} <span class="mono">{{ insp_id }}</span></nav>
+
+{# --- the header: what was inspected, when, and how ------------------------------------------- #}
+<section class="card insp-head" aria-labelledby="page-title">
+  <div class="insp-head-top">
+    <div class="insp-head-text">
+      <div class="insp-summary">
+        <h1 id="page-title" class="break">{{ inspection.title or "(no page title)" }}</h1>
+        <p class="insp-status">{{ status_badge(inspection.status) }} <span>Pass {{ inspection.inspection_pass }}</span>
+        {% if inspection.parent_inspection_id %}<span class="muted">refines <a class="mono" href="/inspections/{{ inspection.parent_inspection_id }}">{{ inspection.parent_inspection_id }}</a></span>{% endif %}</p>
+      </div>
+      <p class="address">
+        <span class="address-label">Inspected address</span>
+        {% if inspection.url is web_address %}<a href="{{ inspection.url }}" target="_blank" rel="noopener noreferrer" class="break">{{ inspection.url }}<span class="visually-hidden"> (opens in a new tab)</span>{{ icon("external-link", 12, "ext") }}</a>{% else %}<span class="break">{{ inspection.url }}</span>{% endif %}
+      </p>
+      {% if inspection.final_url and inspection.final_url != inspection.url %}
+      <p class="address">
+        <span class="address-label">Final address</span>
+        {% if inspection.final_url is web_address %}<a href="{{ inspection.final_url }}" target="_blank" rel="noopener noreferrer" class="break">{{ inspection.final_url }}<span class="visually-hidden"> (opens in a new tab)</span>{{ icon("external-link", 12, "ext") }}</a>{% else %}<span class="break">{{ inspection.final_url }}</span>{% endif %}
+        <span class="small muted">after redirects</span>
+      </p>
+      {% endif %}
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-secondary btn-small" href="/ui/inspections/{{ insp_id }}/export?shape=native" download>{{ icon("download") }} Export JSON</a>
+      <a class="btn btn-secondary btn-small" href="/ui/inspections/{{ insp_id }}/export?shape=design" download>{{ icon("file-json") }} Export design record</a>
+      {% if inspection.parent_inspection_id %}
+      <a class="btn btn-secondary btn-small" href="/compare?base={{ inspection.parent_inspection_id }}&amp;other={{ insp_id }}">{{ icon("git-compare") }} Compare with the previous pass</a>
+      {% endif %}
+    </div>
+  </div>
+  <dl class="facts">
+    <div><dt>Started</dt><dd>{{ inspection.started_at | when }}</dd></div>
+    <div><dt>Finished</dt><dd>{{ inspection.finished_at | when }}</dd></div>
+    <div><dt>Browser time</dt><dd>{{ inspection.browser_ms | ms }} <span class="muted small">launch to end of capture</span></dd></div>
+    <div><dt>Elements</dt><dd>{{ inspection.element_count }}</dd></div>
+    <div><dt>Site version</dt><dd class="mono">{{ inspection.site_version or "not recorded" }}</dd></div>
+    <div><dt>Browser</dt><dd>{{ inspection.browser.name }} {{ inspection.browser.version }}, {{ "headless browser" if inspection.browser.headless else "visible browser" }}</dd></div>
+    <div class="fact-wide"><dt>Scope</dt><dd>
+      {% if inspection.scope.root_selector %}inside <code>{{ inspection.scope.root_selector }}</code>{% else %}whole page{% endif %};
+      {% if inspection.scope.include_types %}{{ inspection.scope.include_types | join(", ") }}{% else %}every type{% endif %};
+      hidden controls {{ "included" if inspection.scope.include_hidden else "left out" }}
+    </dd></div>
+    {% if inspection.blocked_or_external %}
+    <div><dt>Kept on the page's origin</dt><dd>{{ inspection.blocked_or_external | kept_on_origin }}</dd></div>
+    {% endif %}
+  </dl>
+  {% if start_state_note | default('') %}
+  <div class="notice" id="start-state" role="status">
+    <strong>Test generation is unavailable.</strong> {{ start_state_note }}
+    <a href="#refine-url">Edit the address for another pass</a>
+  </div>
+  {% endif %}
+  <nav class="section-links" aria-label="Inspection sections">
+    <a href="#map-card">Element map</a>
+    <a href="#findings-card">Findings</a>
+    <a href="#goal">Test goal</a>
+    <a href="#model-result">Model answer</a>
+    <a href="#test-plan-section">Test plan {{ icon("chevron-right", 14) }}</a>
+    <a href="#a11y">Accessibility</a>
+    <a href="#refine">Refine scope</a>
+    <a href="#calls-title">Model calls</a>
+  </nav>
+</section>
+
+{# --- the workbench: the map and the findings on the left, the goal and the Ask button on the right #}
+<div class="workbench">
+  <section class="card" id="map-card" aria-labelledby="map-title">
+      <div class="card-head">
+        <h2 id="map-title">Visual element map</h2>
+        {% if boxes %}
+        <button id="toggle-hidden" type="button" class="btn btn-secondary btn-small" aria-controls="element-map"
+                aria-pressed="false">Show hidden</button>
+        {% endif %}
+        {% if inspection.screenshot_path or boxes %}
+        <p class="small muted">{{ boxes | rejectattr("hidden") | list | length }} visible controls mapped</p>
+        {% endif %}
+      </div>
+      {% include "partials/element_map.html" %}
+  </section>
+
+  <aside class="workbench-side" aria-label="Goal and model">
+    <section class="card ask-card" id="ask" aria-labelledby="ask-title">
+      <div class="card-head">
+        <h2 id="ask-title">Ask the model</h2>
+        {% if inspection.status == "done" and not start_state_note | default('') %}
+        <a href="/inspections/{{ insp_id }}/scenarios" class="btn btn-small">Write cases locally</a>
+        {% endif %}
+      </div>
+      <form id="ask-form" method="post" action="/ui/inspections/{{ insp_id }}/suggest"
+            hx-post="/ui/inspections/{{ insp_id }}/suggest" hx-target="#model-result"
+            hx-swap="outerHTML show:#model-result:top" hx-disabled-elt="#ask-button, #findings-card .filters select"
+            hx-sync="#findings-card:queue all" hx-include="#selection-form" hx-indicator="#ask-busy">
+        {% include "partials/model_recipient.html" %}
+        <input type="hidden" name="remember_goal" value="1">
+        <div class="field">
+          <label for="goal">Test goal</label>
+          <textarea id="goal" name="goal" rows="4" aria-describedby="goal-help goal-why goal-status"
+                    placeholder="for example: Click Submit. Show &quot;Email is required.&quot;">{{ session.goal }}</textarea>
+          <div class="help-row">
+            <p id="goal-help" class="help">Give the action and exact expected result.</p>
+            <details class="why">
+              <summary>Why?</summary>
+              <p id="goal-why" class="help">This request includes your goal and eligible evidence from the selected controls. With no controls selected it includes every control in scope, including captured hidden controls. Specify a browser title for the tab title, or visible text for a heading on the page.</p>
+            </details>
+          </div>
+          <div class="goal-row">
+            {% set saved = false %}
+            {% include "partials/goal_status.html" %}
+            {# A queued Ask must not inherit the later Save goal button's formaction. #}
+            <button id="save-goal-button" type="button" class="btn btn-secondary btn-small"
+                    hx-post="/ui/inspections/{{ insp_id }}/goal" hx-target="#goal-status" hx-swap="outerHTML">Save goal</button>
+            <noscript><button type="submit" class="btn btn-secondary btn-small"
+                              formaction="/ui/inspections/{{ insp_id }}/goal">Save goal</button></noscript>
+          </div>
+        </div>
+        <div class="field">
+          {# Saved at once (with the goal) when it changes; the next call then asks questions first. #}
+          <label class="tick"><input type="checkbox" name="goal_unclear" value="1" {% if session.goal_unclear %}checked{% endif %}
+                 aria-describedby="unclear-help" hx-post="/ui/inspections/{{ insp_id }}/goal" hx-trigger="change"
+                 hx-target="#goal-status" hx-swap="outerHTML"> <span>My goal is not clear yet: ask me questions first</span></label>
+          <details class="why why-indent">
+            <summary>What happens?</summary>
+            <p id="unclear-help" class="help">The model then answers with questions and no next actions. Answer them in the answer panel, then ask again.</p>
+          </details>
+        </div>
+        {% include "partials/clarifications.html" %}
+        {% include "partials/screen_disclosure.html" %}
+        <p id="selection-save-status" class="small muted" role="status" hidden></p>
+        {% include "partials/selection.html" %}
+        <p id="ask-busy" class="busy htmx-indicator" role="status"><span class="spinner" aria-hidden="true"></span> Asking the model&hellip;</p>
+      </form>
+      {% if start_state_note | default('') %}
+      <p class="plan-jump"><a href="#start-state">Why is test generation unavailable?</a></p>
+      {% else %}
+      <p class="plan-jump"><a href="#test-plan-section">Review or propose test cases {{ icon("chevron-right", 14) }}</a></p>
+      <p class="help">Select controls and save a goal for a proposal.</p>
+      {% endif %}
+      <p class="ask-note small muted">{{ icon("shield-alert", 14) }} <span>Review page text already withheld from later model requests under <a href="#quarantine">Treated as data only</a>.</span></p>
+    </section>
+  </aside>
+    <section class="card" id="findings-card" aria-labelledby="findings-title">
+      <div class="card-head">
+        <h2 id="findings-title">Findings</h2>
+      </div>
+      {% set fo = findings.options %}
+      {% set ff = findings.filters %}
+      <form class="filters" method="get" action="/inspections/{{ insp_id }}#findings-card"
+            hx-get="/ui/inspections/{{ insp_id }}/findings" hx-trigger="change, submit" hx-target="#findings" hx-swap="outerHTML settle:0ms"
+            hx-sync="#findings-card:queue all" hx-disabled-elt="#findings-card .filters select, #selection-form input.pick">
+        <div class="filter">
+          <label for="filter-type">Type</label>
+          <select id="filter-type" name="type">
+            <option value="">All types</option>
+            {% for value in fo.types %}<option value="{{ value }}" {% if value == ff.type %}selected{% endif %}>{{ value }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="filter">
+          <label for="filter-region">Region</label>
+          <select id="filter-region" name="region">
+            <option value="">All regions</option>
+            {% for value in fo.regions %}<option value="{{ value }}" {% if value == ff.region %}selected{% endif %}>{{ value }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="filter">
+          <label for="filter-visibility">Visibility</label>
+          <select id="filter-visibility" name="visibility">
+            <option value="">Visible and hidden</option>
+            <option value="visible" {% if ff.visibility == "visible" %}selected{% endif %}>Visible only</option>
+            <option value="hidden" {% if ff.visibility == "hidden" %}selected{% endif %}>Hidden only</option>
+          </select>
+        </div>
+        <noscript><button type="submit" class="btn btn-secondary">Apply filters</button></noscript>
+      </form>
+      <p id="selection-save-error" class="warn-text small" role="alert" hidden>
+        Selection was not saved. Change a tick to retry, or press Ask to save the current selection before filtering.
+      </p>
+      {% include "partials/findings.html" %}
+    </section>
+</div>
+
+{# --- the model's answer ---------------------------------------------------------------------- #}
+{% include "partials/model_result.html" %}
+
+{# --- Phase 2: the test plans of this inspection; renders nothing until the partial exists -------- #}
+<div hidden id="plan-panel-reader" hx-get="/ui/inspections/{{ insp_id }}/plans"
+     hx-trigger="load, phase2-state-changed from:body" hx-target="#test-plan-section" hx-swap="outerHTML"></div>
+{% include "partials/inspection_phase2.html" ignore missing %}
+{# --- the injection guard and the accessibility check ------------------------------------------ #}
+<div class="panel-grid">
+  {% include "partials/quarantine.html" %}
+  {% include "partials/a11y.html" %}
+</div>
+
+{# --- refine the scope: a new inspection that points back at this one ---------------------------- #}
+<section class="card" id="refine" aria-labelledby="refine-title">
+  <h2 id="refine-title">Refine the scope and inspect again</h2>
+  <p class="help">Starts pass {{ inspection.inspection_pass + 1 }} of this page, linked to this inspection so the two can be compared.</p>
+  <form method="post" action="/inspections" class="stack refine-form">
+    <input type="hidden" name="parent_inspection_id" value="{{ values.parent_inspection_id }}">
+    <div class="field">
+      <label for="refine-url">Page address</label>
+      <input id="refine-url" name="url" type="url" required value="{{ values.url }}" spellcheck="false">
+    </div>
+    {% set id_prefix = "refine" %}
+    {% include "partials/scope_fields.html" %}
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ icon("scan-search") }} Inspect again with this scope</button></div>
+  </form>
+</section>
+
+{# --- Phase 2: model time beside browser time; renders nothing until the partial exists ---------- #}
+{% include "partials/inspection_timing.html" ignore missing %}
+{# --- what happened: every model call and every tester action ---------------------------------- #}
+<div class="panel-grid panel-grid-wide">
+  <section class="card" aria-labelledby="calls-title">
+    <h2 id="calls-title">Model calls</h2>
+    {% include "partials/calls.html" %}
+  </section>
+  <section class="card" aria-labelledby="events-title">
+    <h2 id="events-title">Event trail</h2>
+    {% include "partials/events.html" %}
+  </section>
+</div>
+{% endblock %}

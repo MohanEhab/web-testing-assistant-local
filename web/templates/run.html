@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, call_badge %}
+{% block title %}Test run {{ run.run_id }}{% endblock %}
+{% block content %}
+{{ workflow('Run', inspect='/inspections/' ~ run.inspection_id, plan='/plans/' ~ run.plan_id ~ '?version=' ~ run.plan_version,
+    code='/code/' ~ run.code_id ~ '?version=' ~ run.code_version, maintain='/code/' ~ run.code_id ~ '/maintenance' if final else '') }}
+<nav class="crumbs"><a href="/runs">Test runs</a> / {{ run.run_id }}</nav>
+<div class="page-head run-head">
+<h1>Test run: {{ inspection.title or inspection.url }}</h1>
+{% if final %}
+<p class="lede{% if run.failed or run.errors %} bad-text{% elif run.passed %} ok-text{% endif %}">{{ run.status | replace("_", " ") | capitalize }}. {{ run.passed }} passed, {{ run.failed }} failed, {{ run.errors }} errors.</p>
+<p>Browser and test time: <strong>{{ run.browser_ms | ms }}</strong></p>
+<nav class="section-links" aria-label="Run review">
+  <a href="#case-results">Case results</a>
+  <a href="#feedback">Review and feedback</a>
+  <a href="#execution">Approved execution</a>
+  <a href="#run-progress">Progress log</a>
+</nav>
+{% endif %}
+{% if run.error %}<p class="bad-text">{{ run.error }}</p>{% endif %}
+</div>
+{% if final %}
+<div class="form-actions">
+  <a class="btn btn-primary" href="/runs/{{ run.run_id }}/workbench">Open tester workbench</a>
+  {% if not approval.feedback_case_ids %}<a class="btn btn-secondary" href="/runs/{{ run.run_id }}/portable-suite">Review portable suite</a>{% endif %}
+</div>
+{% if approval.feedback_case_ids %}
+<p class="help">Portable export is unavailable because this run requires a local form feedback check.</p>
+{% else %}
+<p class="help">Portable suites use the approved origin and exportable cases. Cases that require password controls stay in the local workspace.</p>
+{% endif %}
+{% include "partials/run_results.html" %}
+{% endif %}
+<section class="card" id="execution">
+<h2>Approved execution</h2>
+<dl class="facts">
+<div><dt>Target origin</dt><dd>{{ approval.target_origin }}</dd></div>
+<div><dt>Code</dt><dd><a href="/code/{{ run.code_id }}?version={{ run.code_version }}">Version {{ run.code_version }}</a></dd></div>
+<div><dt>Plan</dt><dd><a href="/plans/{{ run.plan_id }}?version={{ run.plan_version }}">Version {{ run.plan_version }}</a></dd></div>
+{% if business_feature %}<div><dt>Scenarios</dt><dd><a href="/inspections/{{ run.inspection_id }}/scenarios#scenario-run-{{ run.run_id }}">Business scenario results</a></dd></div>{% endif %}
+<div><dt>Spec files</dt><dd>{{ approval.spec_paths | join(", ") }}</dd></div>
+<div><dt>Cases</dt><dd>{{ approval.case_ids | join(", ") }}</dd></div>
+<div><dt>New form messages</dt><dd>{% if approval.feedback_case_ids %}{{ approval.feedback_case_ids | join(", ") }} · Every exact message must be absent before the click and visible together afterward in the same form feedback area. An unavailable check cannot pass.{% else %}No extra form feedback check selected.{% endif %}</dd></div>
+<div><dt>Visible browser</dt><dd>{{ "Yes" if approval.headed else "No" }}</dd></div>
+<div><dt>Approved at</dt><dd>{{ approval.decided_at | when }}</dd></div>
+</dl>
+</section>
+{% include "partials/run_progress.html" %}
+{% if final %}
+{% include "partials/feedback.html" %}
+{% endif %}
+{% endblock %}

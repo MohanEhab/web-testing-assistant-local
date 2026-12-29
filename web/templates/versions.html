@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import icon %}
+{% block title %}Version history{% endblock %}
+{% block content %}
+<div class="page-head">
+  <p><a href="/{{ 'plans' if latest.kind == 'plan' else 'code' }}/{{ subject_id }}">{{ 'Test plan' if latest.kind == 'plan' else 'Code review' }}</a> / Versions</p>
+  <h1>Version history</h1>
+  <p class="lede">Compare saved versions or restore earlier content as a new version.</p>
+</div>
+{% if restored and restored.origin == 'restore' %}<section class="card">
+  <h2>Restored version {{ restored.restored_from }} as version {{ restored.version }}</h2>
+  <p>{% if restored.kind == 'plan' %}The restored plan needs approval again.{% else %}The restored code needs a new check and run approval.{% endif %}</p>
+  <a href="/{{ 'plans' if restored.kind == 'plan' else 'code' }}/{{ subject_id }}?version={{ restored.version }}">Review restored version</a>
+</section>{% endif %}
+<section class="card">
+  <h2>Compare versions</h2>
+  <form method="get" class="compare-form" action="/versions/{{ subject_id }}">
+    <div class="field"><label for="from-version">From version</label><select id="from-version" name="from_version">{% for item in items %}<option value="{{ item.version }}" {% if item.version == old %}selected{% endif %}>Version {{ item.version }}</option>{% endfor %}</select></div>
+    <span class="compare-arrow">{{ icon("arrow-right") }}</span>
+    <div class="field"><label for="to-version">To version</label><select id="to-version" name="to_version">{% for item in items %}<option value="{{ item.version }}" {% if item.version == new %}selected{% endif %}>Version {{ item.version }}</option>{% endfor %}</select></div>
+    <div class="form-actions"><button class="btn btn-primary">{{ icon("git-compare") }} Compare</button></div>
+  </form>
+  {% if diff %}{% include 'partials/diff.html' %}{% endif %}
+</section>
+<section class="card">
+  <h2>Saved versions</h2>
+  <ol class="version-list">
+    {% for item in items | reverse %}<li>
+      <h3><a href="/{{ 'plans' if item.kind == 'plan' else 'code' }}/{{ subject_id }}?version={{ item.version }}">Version {{ item.version }}</a>{% if item.version == latest.version %} (latest){% endif %}</h3>
+      <p>{% if item.origin == 'restore' %}restored from version {{ item.restored_from }}{% else %}{{ {'model':'model', 'tester_edit':'your edit', 'feedback_revision':'revision from feedback', 'repair':'repair'}[item.origin] }}{% endif %} &middot; {{ item.created_at | when }}</p>
+      {% if item.note %}<p>{{ item.note }}</p>{% endif %}
+      {% if item.version != latest.version and item.content_hash != latest.content_hash %}
+      <details><summary>Restore this version</summary>
+        <form method="post" action="/ui/versions/{{ subject_id }}/restore">
+          <input type="hidden" name="version" value="{{ item.version }}">
+          <label>Note <textarea name="note"></textarea></label>
+          <button class="btn btn-secondary">Restore version {{ item.version }}</button>
+        </form>
+      </details>
+      {% endif %}
+    </li>{% endfor %}
+  </ol>
+</section>
+{% endblock %}

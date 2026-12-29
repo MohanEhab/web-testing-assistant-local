@@ -1,0 +1,33 @@
+{% set r = result %}
+{% set reply = r.call.response %}
+<div id="suggestion-next" class="result-block" role="status"
+     {% if oob | default(false) %}hx-swap-oob="outerHTML"{% endif %}
+     {% if r.current | default(false) %}data-goal="{{ r.call.goal }}"
+     data-selection="{{ '' if r.whole_scope else r.call.element_ids | sort | join(',') }}"{% endif %}>
+  {% if r.current | default(false) %}
+  <div data-saved-next>
+    {% if r.remaining %}
+    <p>{{ r.remaining }} question{{ "s" if r.remaining != 1 }} still open. Save each answer above.</p>
+    {% elif r.decisions %}
+    <p>Review the remaining assumptions above. Confirm or reject each one.</p>
+    {% elif r.has_unknown_answer or r.native_choice %}
+    <p>Review the unresolved outcome before choosing what to test.</p>
+    {% elif r.blocked or r.call.error or r.call.refusal_reason %}
+    <p>Review the warnings above before using this answer.</p>
+    {% elif r.whole_scope %}
+    <p><a href="#findings">Select at least one control</a> before proposing test cases.</p>
+    {% elif not r.call.goal.strip() %}
+    <p><a href="#goal">Save a goal</a> before proposing test cases.</p>
+    {% elif r.has_plans %}
+    <p><a href="#test-plan-section">Review saved plans</a> before proposing a new draft.</p>
+    {% else %}
+    <p><strong>No more questions.</strong>{% if r.saved_answers %} Your answers are saved.{% endif %}
+      <a href="#test-plan-section"><strong>Propose test cases</strong></a> to review a draft.</p>
+    {% endif %}
+  </div>
+  <p hidden data-unsaved-next></p>
+  {% endif %}
+  {% if reply.clarifying_questions and (r.deferred_questions | default({}) | length) < reply.clarifying_questions | length %}
+    <button type="submit" form="ask-form" class="btn btn-secondary">Ask again with my answers</button>
+  {% endif %}
+</div>

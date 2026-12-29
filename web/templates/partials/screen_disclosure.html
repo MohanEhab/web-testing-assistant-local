@@ -1,0 +1,8 @@
+{% set guard = inspection.injection_guard if inspection is defined else none %}
+{% if config.get("provider") == "offline" %}
+<p class="help">The simulated model runs locally. Review the selected evidence before continuing.</p>
+{% elif guard and guard.screen_status == "done" %}
+<p class="help">Remote screening checked eligible text. Later model requests may include short text or other evidence outside that check. Review the request scope before sending.</p>
+{% else %}
+<p class="notice">No complete remote screening is recorded for this inspection. A model request can include eligible page text that was never remotely checked. Review the data before sending.</p>
+{% endif %}

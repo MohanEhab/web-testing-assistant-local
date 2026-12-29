@@ -1,0 +1,94 @@
+/* T8: Review the exact actions and checks together before editing or approving. */
+.review-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.review-heading h1 { flex-grow: 1; }
+.review-heading + p { margin-top: var(--space-2); }
+.plan-head .lede { max-width: 102ch; }
+.plan-head .notice p { margin-top: var(--space-2); }
+.plan-head [role="status"] { font-weight: 500; }
+.case-review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-4); }
+.case-review > div { padding-inline-end: var(--inset); }
+.case-review > div + div { border-left: 1px solid var(--line); padding: 0 0 0 var(--inset); }
+.case-review h3 { margin-bottom: var(--space-2); }
+.case-review ol li { margin-bottom: var(--space-2); padding-left: 3px; }
+.case-review ol li::marker { color: var(--pencil); font-variant-numeric: tabular-nums; }
+.case-review code { overflow-wrap: anywhere; }
+.plan-case > h2 { margin-bottom: var(--space-1); }
+.plan-case h2 .mono { font-size: 15px; color: var(--action); }
+.plan-case > p { color: var(--pencil); }
+.plan-case > .bad-text { color: var(--stop); }
+.plan-change, .plan-case > .plan-change { color: var(--redline); font: var(--text-s) var(--font-ui); }
+.plan-case:target, #request-edit:target, .approval-card:target, .approval-card:has(h2:target) { border-color: var(--action); }
+.approval-card > form { margin-block: var(--space-3); }
+.approval-card > details { margin-block: var(--space-4); }
+.approval-card form + p, .approval-card .help + form { margin-top: var(--space-2); }
+.approval-card .notice, .approval-card .banner { max-width: 100ch; }
+#approval-required ul { margin: var(--space-2) 0; }
+#approval-required li + li { margin-top: var(--space-1); }
+#plan-questions > ul { list-style: none; padding: 0; }
+#plan-questions > ul > li { border-top: 1px solid var(--line); padding-block: var(--space-3); }
+#plan-questions .stack > * + * { margin-top: var(--space-2); }
+#plan-questions label, #request-edit label, .case-edit label, .feature-editor label { font-weight: 600; }
+#propose-answers { margin-bottom: var(--space-3); }
+#propose-answers button { margin-top: var(--space-2); }
+@media (max-width: 720px) {
+  .case-review { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .case-review > div { padding: 0; }
+  .case-review > div + div { border: 0; border-top: 1px solid var(--line); padding: var(--space-3) 0 0; }
+}
+.version-diff .diff-added { text-decoration: underline; text-underline-offset: .2em; }
+.version-diff .diff-removed { text-decoration: line-through; color: var(--redline); }
+.plan-result-list { padding-left: var(--space-5); }
+.plan-result-list li { margin-bottom: var(--space-3); }
+.case-edit { border-top: 1px solid var(--line); padding-top: var(--space-3); }
+.case-edit form, .plan-edit-row { display: grid; gap: var(--space-3); }
+.plan-edit-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); border: 1px solid var(--line); }
+.plan-edit-row label, .case-edit label { min-width: 0; }
+.plan-edit-row input, .plan-edit-row select, .case-edit textarea { width: 100%; }
+.plan-case details { margin-top: var(--space-3); }
+.plan-case details + details:not([open]) { margin-top: var(--space-2); }
+.plan-case details input + button, .plan-case select + p { margin-top: var(--space-2); }
+.plan-alternative { border-top: 1px solid var(--line); margin-top: var(--space-5); padding-top: var(--space-3); }
+#plan-questions li:target, .plan-result-list li:target { outline: 2px solid var(--redline); outline-offset: 4px; }
+form[aria-busy="true"] button { cursor: wait; opacity: .6; }
+form:not([aria-busy="true"]) .draft-progress { display: none; }
+#request-edit label, #request-edit textarea { display: block; margin-top: .6rem; }
+#request-edit textarea { width: 100%; min-height: 5rem; box-sizing: border-box; }
+#request-edit select { max-width: 100%; }
+#request-edit details { margin-bottom: .8rem; }
+
+.code-review-file h2 { overflow-wrap: anywhere; font-size: 16px; }
+.code-lines { overflow: auto; background: var(--canvas); padding: var(--space-3) 0; border: 1px solid var(--line); border-radius: var(--radius-control); }
+.code-line { display: flex; align-items: baseline; min-width: max-content; gap: var(--space-3); }
+.code-line:hover { background: var(--stage); }
+.code-line:target { outline: 1px solid var(--redline); outline-offset: -1px; background: color-mix(in srgb, var(--redline) 7%, var(--paper)); }
+.code-number { text-align: right; min-width: 3rem; flex: none; color: var(--pencil); font-family: var(--font-code); }
+.code-line code { white-space: pre; padding-right: var(--space-4); background: none; }
+.code-editor { width: 100%; font: 14px/21px var(--font-code); }
+.code-review-file details { margin-top: var(--space-3); }
+.run-review { display: grid; gap: var(--space-3); }
+.run-scope { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-3); }
+.run-review fieldset { border: 1px solid var(--line); min-width: 0; }
+.run-review fieldset .help { margin: var(--space-1) 0 var(--space-2); }
+.run-review .field { margin: 0; }
+.run-review .tick + .help { margin: -.6rem 0 0 24px; }
+.run-review button { justify-self: start; }
+
+.feature-editor { margin-block: var(--space-4); }
+.feature-editor:has(#scenario-builder:not([hidden])) {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-5);
+}
+#scenario-builder { background: var(--canvas); padding: var(--space-4); }
+#scenario-builder > :is(label, input, select):not([hidden]) { display: block; }
+#scenario-builder input, #scenario-builder select { margin-block: var(--space-1) var(--space-2); }
+#scenario-builder .step-label { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; margin-block: var(--space-4) var(--space-2); }
+#builder-status:empty { display: none; }
+#builder-status { margin-top: var(--space-2); }
+#scenario-draft { min-width: 0; }
+#feature-source { margin-top: var(--space-2); min-height: 300px; }
+#scenario-draft button, #message-help + button { margin-top: var(--space-3); }
+#feature-preview h3 { margin-top: var(--space-3); }
+#feature-preview form { margin-top: var(--space-4); }
+#feature-preview pre, #scenario-history pre { white-space: pre-wrap; }
+@media (max-width: 850px) {
+  .feature-editor:has(#scenario-builder:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+}

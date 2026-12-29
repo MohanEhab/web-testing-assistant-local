@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Correct case {{ case.case_id }}{% endblock %}
+{% block head_extra %}<script src="/static/plan.js" defer></script>{% endblock %}
+{% block content %}
+  <h1>Check the case fields</h1>
+  <div class="card" role="alert">
+    {% if stale %}
+      <p>The plan changed after you opened version {{ saved.version }}. Your entries are shown below for reference. Nothing was saved.</p>
+      <p>Open the latest plan in another tab and compare it with your edits before making changes.</p>
+    {% else %}
+      <p class="bad-text">{{ problem }}</p>
+      <p>Your edits are still in the form below. Correct the issue and save again. The saved plan is unchanged.</p>
+    {% endif %}
+    <a href="/plans/{{ plan.plan_id }}#case-{{ case.case_id }}"{% if stale %} target="_blank" rel="noopener"{% endif %}>Review the latest plan</a>
+  </div>
+  <section class="card">{% include "partials/plan_case_form.html" %}</section>
+{% endblock %}

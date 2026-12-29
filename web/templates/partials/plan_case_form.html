@@ -1,0 +1,42 @@
+{% macro element_options(chosen) %}
+  <option value="">Whole page</option>
+  {% if chosen and chosen not in elements %}<option value="{{ chosen }}" selected>Unavailable element</option>{% endif %}
+  {% for id, element in elements.items() %}
+    <option value="{{ id }}" {% if id == chosen %}selected{% endif %}>{{ id }} {{ element.accessible_name or "(no name)" }} ({{ element.role or element.tag }})</option>
+  {% endfor %}
+{% endmacro %}
+{% set recovering = draft is defined %}
+<details class="case-edit" {% if recovering or case.expected_results | selectattr("answer", "equalto", "rejected") | list %}open{% endif %}>
+  <summary>Edit {{ case.case_id }}</summary>
+  <form method="post" action="/ui/plans/{{ plan.plan_id }}/cases/{{ case.case_id }}/edit">
+    <input type="hidden" name="version" value="{{ saved.version }}">
+    <label>Name <input name="name" value="{{ draft.name if recovering else case.name }}" required></label>
+    <label>Intent <textarea name="intent" required>{{ draft.intent if recovering else case.intent }}</textarea></label>
+    <p>Use <strong>click</strong> to activate a button or link. Use <strong>press</strong> for a keyboard key, such as <code>Enter</code>.</p>
+    <details><summary>How to fill in each action</summary>
+      <ul>{% for action in step_actions %}<li><strong>{{ action }}</strong> · {{ step_help[action] }}</li>{% endfor %}</ul>
+    </details>
+    {% for step in (draft.steps if recovering and draft.steps else case.steps + [none]) %}
+      {% set action_name = step.action if step else "" %}
+      {% set help_id = "help-" ~ case.case_id ~ "-" ~ loop.index %}
+      <fieldset class="plan-edit-row" data-step="{{ loop.index }}"><legend>{% if loop.index <= case.steps | length %}Step {{ loop.index }}{% else %}Add a step (optional) · Step {{ loop.index }}{% endif %}</legend>
+        <label>Action <select name="action" aria-describedby="{{ help_id }}"><option value="">{% if loop.index <= case.steps | length %}Remove step{% else %}Leave blank{% endif %}</option>{% for action in step_actions %}<option value="{{ action }}" {% if action == action_name %}selected{% endif %} data-help="{{ step_help[action] }}">{{ action }}</option>{% endfor %}</select></label>
+        <label>Element <select name="step_element">{{ element_options(step.step_element if recovering and step.step_element is defined else (step.element_id if step else none)) }}</select></label>
+        <label>Value <input name="step_value" aria-describedby="{{ help_id }}" value="{{ step.step_value if recovering and step.step_value is defined else (step.value or '' if step else '') }}"></label>
+        <small class="help" style="grid-column: 1 / -1" id="{{ help_id }}" aria-live="polite">{{ step_help.get(action_name, "") }}</small>
+      </fieldset>
+    {% endfor %}
+    {% for result in (draft.results if recovering and draft.results else case.expected_results + [none]) %}
+      <fieldset class="plan-edit-row"><legend>{% if loop.index <= case.expected_results | length %}Expected result {{ loop.index }}{% else %}Add an expected result (optional){% endif %}</legend>
+        <label>Kind <select name="kind"><option value="">{% if result %}Remove expected result{% else %}Leave blank{% endif %}</option>{% for kind in expectation_kinds %}<option {% if result and kind == result.kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
+        <label>Element <select name="result_element">{{ element_options(result.result_element if recovering and result.result_element is defined else (result.element_id if result else none)) }}</select></label>
+        <label>Expected <input name="expected" value="{{ result.expected if result else '' }}"></label>
+        <label>Basis <select name="basis"><option value="observed" {% if result and result.basis == "observed" %}selected{% endif %}>Observed</option><option value="assumption" {% if result and result.basis == "assumption" %}selected{% endif %}>Assumption</option></select></label>
+        <label>Source <select name="source"><option value="">None</option><option value="page" {% if result and result.source == "page" %}selected{% endif %}>Page</option><option value="requirement" {% if result and result.source == "requirement" %}selected{% endif %}>Requirement</option></select></label>
+        <label>Evidence <input name="evidence" value="{{ result.evidence if result else '' }}"></label>
+        <label>Yes/no question <input name="question" value="{{ result.question or '' if result else '' }}"></label>
+      </fieldset>
+    {% endfor %}
+    {% if not stale | default(false) %}<button class="btn btn-primary">Save case</button>{% endif %}
+  </form>
+</details>

@@ -1,0 +1,9 @@
+<div id="explain-answers"{% if oob | default(false) %} hx-swap-oob="outerHTML"{% endif %}>
+  {% if result.saved_answers %}
+  <dl class="qa-list">
+    {% for item in result.saved_answers %}
+    <dt>{{ item.question }}</dt><dd>{{ item.answer }}</dd>
+    {% endfor %}
+  </dl>
+  {% endif %}
+</div>

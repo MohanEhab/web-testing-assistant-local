@@ -1,0 +1,51 @@
+{# Every model call for this inspection, newest first. A click on a suggestion call's id shows that
+   answer in the answer panel (htmx), or opens the page with ?call= without JavaScript; a screen call's
+   id leads to the quarantine list, and a plan or code call's id leads to its artifact when available. Uses `calls` and
+   `inspection`; `oob` makes it an out-of-band swap after a new call. #}
+{% from "partials/macros.html" import call_badge, grounding_badge, tokens %}
+<div id="calls-history" class="table-scroll" {% if oob | default(false) %}hx-swap-oob="true"{% endif %}>
+  {% if calls %}
+  <table class="data-table compact-table">
+    <caption class="visually-hidden">Model calls for this inspection, newest first</caption>
+    <thead>
+      <tr><th scope="col">Call</th><th scope="col">Kind</th><th scope="col" class="num">Asked about</th><th scope="col">Grounding</th><th scope="col" class="num">Tokens in / out</th><th scope="col" class="num">Time</th></tr>
+    </thead>
+    <tbody>
+      {% for call in calls %}
+      <tr>
+        <td class="nowrap">
+          {% if call.purpose == "screen" %}
+          <a class="mono" href="#quarantine">{{ call.call_id }}</a>
+          {% elif call.purpose == "suggest" %}
+          <a class="mono" href="/inspections/{{ inspection.inspection_id }}?call={{ call.call_id }}#model-result"
+             hx-get="/ui/inspections/{{ inspection.inspection_id }}/calls/{{ call.call_id }}" hx-target="#model-result"
+             hx-swap="outerHTML show:#model-result:top">{{ call.call_id }}</a>
+          {% elif call.call_id in artifact_links %}
+          <a class="mono" href="{{ artifact_links[call.call_id] }}">{{ call.call_id }}</a>
+          {% else %}
+          <span class="mono">{{ call.call_id }}</span>
+          {% endif %}
+          <span class="small muted">{{ call.created_at | when(false) }}</span>
+        </td>
+        <td>{{ call_badge(call) }}</td>
+        {# Each number says what it counts, as on the usage page (rehearsal 2, F12). #}
+        <td class="num nowrap">
+          {%- if call.purpose == "screen" and call.screen_texts is not none -%}
+          {{ call.screen_texts | count }} page text{% if call.screen_texts != 1 %}s{% endif %}
+          {%- elif call.element_ids -%}
+          {{ call.element_ids | length }} element{% if call.element_ids | length != 1 %}s{% endif %}
+          {%- else -%}
+          whole scope
+          {%- endif -%}
+        </td>
+        <td>{{ grounding_badge(call) }}</td>
+        <td class="nowrap num">{% if call.cached %}<span class="muted">no new tokens</span>{% elif call.prompt_tokens is none and call.completion_tokens is none %}<span class="muted">none reported</span>{% else %}{{ tokens(call.prompt_tokens, call.token_source) }} / {{ tokens(call.completion_tokens, call.token_source) }}{% endif %}</td>
+        <td class="nowrap num">{{ call.latency_ms | ms }}{% if call.cached and call.latency_ms is not none %} <span class="small muted">original call</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No model calls yet.</p>
+  {% endif %}
+</div>

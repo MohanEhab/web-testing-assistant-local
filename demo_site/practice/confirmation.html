@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reading list confirmation | Paper Lantern Books</title>
+  <link rel="icon" href="../v1/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../v1/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="../v1/index.html">
+        <img src="../v1/img/logo.svg" alt="" width="40" height="40">
+        <span>Paper Lantern Books</span>
+      </a>
+    </div>
+  </header>
+  <main id="main">
+    <h1>Reading list confirmation</h1>
+    <p class="lede">Submit a sample reader name to see the confirmation message.</p>
+    <form class="panel" id="reader-form">
+      <div class="field">
+        <label for="reader-name">Name</label>
+        <input id="reader-name" type="text" required pattern=".*\S.*" maxlength="100"
+               autocomplete="off" aria-describedby="name-hint">
+        <p class="hint" id="name-hint">Use a fictional name. The practice form keeps it in this tab.</p>
+      </div>
+      <button type="submit">Submit</button>
+      <p role="status" class="form-messages is-success" id="confirmation"></p>
+    </form>
+  </main>
+  <script>
+    const form = document.getElementById("reader-form");
+    const confirmation = document.getElementById("confirmation");
+    form.addEventListener("input", () => { confirmation.textContent = ""; });
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      confirmation.textContent = "Saved";
+    });
+  </script>
+</body>
+</html>

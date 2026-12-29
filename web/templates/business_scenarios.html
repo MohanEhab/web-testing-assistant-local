@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Business scenarios{% endblock %}
+{% block head_extra %}<script src="/static/business-scenarios.js" defer></script>{% endblock %}
+{% block content %}
+{% set path = "/inspections/" ~ inspection.inspection_id ~ "/scenarios" %}
+{{ workflow('Plan', inspect='/inspections/' ~ inspection.inspection_id) }}
+<div class="page-head">
+  <p><a href="/inspections/{{ inspection.inspection_id }}">Inspection</a> / Business scenarios</p>
+  <h1>Business scenarios</h1>
+  <p class="lede">Describe what someone does on {{ inspection.title or "this page" }} and what they should see.</p>
+</div>
+{% if inspection.status != "done" %}
+<p class="card">Finish the inspection to start a feature.</p>
+{% elif controls|selectattr("actions")|list %}
+<section class="card feature-draft" aria-labelledby="draft-heading">
+  <h2 id="draft-heading">Write a feature</h2>
+  <p>Use example data. Feature text and test inputs are saved locally with the plan.</p>
+  <div class="feature-editor">
+  <fieldset id="scenario-builder" hidden>
+    <legend>Step builder</legend>
+    <label for="feature-title">Feature name</label>
+    <input id="feature-title" placeholder="Help a reader sign in">
+    <label for="scenario-title">Scenario name</label>
+    <input id="scenario-title" placeholder="A reader submits an empty form">
+    <button type="button" class="btn" id="add-scenario">Add scenario</button>
+    <div class="step-label">
+      <label for="step-kind">Action or expected result</label>
+      <button type="button" id="choose-message" class="btn btn-small">Check a message</button>
+    </div>
+    <select id="step-kind">
+      <optgroup label="Actions">
+      {% for control in controls %}{% for action in control.actions %}
+        <option data-kind="{{ action }}" data-label="{{ control.label }}">{{ {"click":"Click","fill":"Enter text in","check":"Check","uncheck":"Uncheck"}[action] }} {{ control.label }}</option>
+      {% endfor %}{% endfor %}
+      </optgroup>
+      <optgroup label="Expected results">
+        <option data-kind="message">See a message on the page</option>
+        {% for control in controls %}{% for kind in ("visible","hidden","enabled","disabled") %}
+        <option data-kind="{{ kind }}" data-label="{{ control.label }}">{{ control.label }} is {{ kind }}</option>
+        {% endfor %}{% endfor %}
+      </optgroup>
+    </select>
+    <label for="step-value" id="step-value-label">Text</label>
+    <input type="text" id="step-value" aria-describedby="message-help">
+    <p class="help" id="message-help" hidden>A message must match the complete visible text, including capitalization. Extra spaces and line breaks are normalized.</p>
+    <button type="button" class="btn" id="add-step">Add step</button>
+    <p id="builder-status" role="status"></p>
+  </fieldset>
+  <form id="scenario-draft" method="post" action="{{ path }}/preview">
+    <label for="feature-source">Feature text</label>
+    <textarea class="mono" id="feature-source" name="source" rows="11" required spellcheck="false">{{ source }}</textarea>
+    <p class="help">Start each scenario with “Given I am on the inspected page”. Add a When action, then a Then check. Use And to add another action or check. For different examples, add named scenarios. Outlines and tables are unsupported.</p>
+    <button class="btn btn-primary">Preview scenarios</button>
+  </form>
+  </div>
+  <p class="help">New messages in a form can require a separate check at run approval. Cases with password controls or this extra check cannot be exported as a portable suite.</p>
+</section>
+{% else %}
+<section class="card" aria-labelledby="no-actions">
+  <h2 id="no-actions">No supported actions in this inspection</h2>
+  <p>Each scenario needs an action. Return to the inspection and choose a page or scope with a visible, enabled button, link, checkbox or editable text field.</p>
+  {% if source %}<p>Your submitted feature text</p><pre>{{ source }}</pre>{% endif %}
+</section>
+{% endif %}
+{% if problem %}<p role="alert" class="card banner-bad" tabindex="-1" autofocus>{{ problem }}</p>{% endif %}
+{% if preview %}
+<section class="card" id="feature-preview" tabindex="-1" autofocus>
+  <h2>Preview of {{ preview.title }}</h2>
+  {% for case in preview.plan.cases %}
+    <h3>{{ case.name }}</h3>
+    <ol>
+    {% for step in case.steps %}
+      <li>{% if step.action == "goto" %}Open {{ step.value }}{% else %}
+        {{ {"fill":"Enter","click":"Click","check":"Check","uncheck":"Uncheck"}[step.action] }}
+        {% if step.action == "fill" %}“{{ step.value }}” in {% endif %}
+        {% for control in controls if control.element_id == step.element_id %}{{ control.label }} ({{ control.element_id }}){% endfor %}
+      {% endif %}</li>
+    {% endfor %}
+    {% for result in case.expected_results %}<li>{% if result.kind == 'page_text_exact' %}The page should show exactly “{{ result.expected }}”.{% else %}{{ result.evidence }}{% endif %}</li>{% endfor %}
+    </ol>
+  {% endfor %}
+  <button class="btn btn-primary" type="submit" form="scenario-draft" formaction="{{ path }}/save"
+          name="preview_digest" value="{{ preview_digest }}">Save and review plan</button>
+</section>
+{% endif %}
+<section class="card" id="scenario-history"><h2>Saved features and results</h2>
+{% for feature in features %}
+  <h3>{{ feature.original.content.feature_title }}</h3>
+  <p><a href="/plans/{{ feature.latest.subject_id }}">Review plan version {{ feature.latest.version }}</a>
+     {% if feature.export_restriction %} · {{ feature.export_restriction }}
+     {% else %} · <a href="/plans/{{ feature.latest.subject_id }}/scenarios.feature">Download original .feature</a>{% endif %}</p>
+  <ul>{% for case in feature.original.content.cases %}<li>{{ case.name }}</li>{% endfor %}</ul>
+  {% for run, outcomes in feature.runs %}
+    <h4 id="scenario-run-{{ run.run_id }}"><a href="/runs/{{ run.run_id }}">Run {{ run.run_id }}</a> · plan version {{ run.plan_version }} · {{ run.status }}</h4>
+    <ul>{% for cid, name, records in outcomes %}
+      <li><code>{{ cid }}</code> {{ name }} — {% for record in records %}{{ record.outcome }}{% if record.message %} · {{ record.message }}{% endif %}{% if not loop.last %}, {% endif %}{% else %}No result recorded{% endfor %}</li>
+    {% endfor %}</ul>
+  {% else %}<p>No run recorded.</p>{% endfor %}
+{% else %}<p>No saved features for this inspection.</p>{% endfor %}
+</section>
+{% endblock %}

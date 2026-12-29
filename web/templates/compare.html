@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Compare inspections{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Compare two inspections</h1>
+  <p class="lede">See which elements were added, removed or changed between two inspections, and whether each old locator still finds exactly one element.</p>
+</div>
+
+<section class="card" aria-labelledby="pick-title">
+  <h2 id="pick-title" class="visually-hidden">Choose the inspections</h2>
+  {% if inspections | length < 2 %}
+  <p class="empty">Two finished inspections are needed. <a href="/">Inspect a page</a>, then inspect it again after it changes.</p>
+  {% else %}
+  <form class="compare-form" method="get" action="/compare">
+    <div class="field">
+      <label for="base">Base (usually the older one)</label>
+      <select id="base" name="base">
+        {% for item in inspections %}
+        <option value="{{ item.inspection_id }}" {% if item.inspection_id == base %}selected{% endif %}>{{ item.title or item.url }}, pass {{ item.inspection_pass }}, {{ item.started_at | when }}{% if item.site_version %}, version {{ item.site_version }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <span class="compare-arrow">{{ icon("arrow-right") }}</span>
+    <div class="field">
+      <label for="other">Compared with (usually the newer one)</label>
+      <select id="other" name="other">
+        {% for item in inspections %}
+        <option value="{{ item.inspection_id }}" {% if item.inspection_id == other %}selected{% endif %}>{{ item.title or item.url }}, pass {{ item.inspection_pass }}, {{ item.started_at | when }}{% if item.site_version %}, version {{ item.site_version }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ icon("git-compare") }} Compare</button></div>
+  </form>
+  {% endif %}
+  {% if error %}
+  <p class="banner banner-bad" role="alert"><span class="banner-icon">{{ icon("circle-x") }}</span> <span>{{ error }}</span></p>
+  {% endif %}
+</section>
+
+{% if comparison %}
+{% set c = comparison %}
+<section class="card compare-head" aria-labelledby="result-title">
+  <h2 id="result-title">Result</h2>
+  <dl class="facts">
+    <div><dt>Base</dt><dd><a class="mono" href="/inspections/{{ c.base_inspection_id }}">{{ c.base_inspection_id }}</a><br><span class="small break">{{ c.base_url }}</span><br><span class="small mono">{{ c.base_site_version }}</span></dd></div>
+    <div><dt>Compared with</dt><dd><a class="mono" href="/inspections/{{ c.other_inspection_id }}">{{ c.other_inspection_id }}</a><br><span class="small break">{{ c.other_url }}</span><br><span class="small mono">{{ c.other_site_version }}</span></dd></div>
+    <div><dt>Site version</dt><dd>{% if c.base_site_version == c.other_site_version %}the same{% else %}<strong>changed</strong>{% endif %}</dd></div>
+    <div><dt>Unchanged</dt><dd>{{ c.unchanged_count }} elements unchanged</dd></div>
+  </dl>
+</section>
+
+<div class="diff-grid">
+  <section class="card diff-col diff-added" aria-labelledby="added-title">
+    <h2 id="added-title"><span class="diff-mark">{{ icon("plus", 14) }}</span> Added ({{ c.added | length }})</h2>
+    {% if c.added %}
+    <p class="small muted">Element ids from the compared inspection.</p>
+    <ul class="diff-list">
+      {% for ref in c.added %}
+      <li class="diff-item">
+        <p><span class="chip-id">{{ ref.element_id }}</span> <strong>{{ ref.accessible_name or "(no name)" }}</strong> <span class="el-role">{{ ref.role or ref.tag }}</span></p>
+        {% if ref.best_locator %}<code class="expr">{{ ref.best_locator }}</code>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Nothing added.</p>{% endif %}
+  </section>
+
+  <section class="card diff-col diff-removed" aria-labelledby="removed-title">
+    <h2 id="removed-title"><span class="diff-mark">{{ icon("minus", 14) }}</span> Removed ({{ c.removed | length }})</h2>
+    {% if c.removed %}
+    <p class="small muted">Element ids from the base inspection.</p>
+    <ul class="diff-list">
+      {% for ref in c.removed %}
+      <li class="diff-item">
+        <p><span class="chip-id">{{ ref.element_id }}</span> <strong>{{ ref.accessible_name or "(no name)" }}</strong> <span class="el-role">{{ ref.role or ref.tag }}</span></p>
+        {% if ref.best_locator %}<p class="small">A test using <code class="expr">{{ ref.best_locator }}</code> will now fail.</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Nothing removed.</p>{% endif %}
+  </section>
+
+  <section class="card diff-col diff-changed" aria-labelledby="changed-title">
+    <h2 id="changed-title"><span class="diff-mark">{{ icon("pencil", 14) }}</span> Changed ({{ c.changed | length }})</h2>
+    {% if c.changed %}
+    <p class="small muted">Element ids from the base inspection, then from the compared one when it differs.</p>
+    <ul class="diff-list">
+      {% for change in c.changed %}
+      <li class="diff-item">
+        <p><span class="chip-id">{{ change.base.element_id }}</span>{% if change.other.element_id != change.base.element_id %} {{ icon("arrow-right", 14, "became") }}<span class="visually-hidden">became</span> <span class="chip-id">{{ change.other.element_id }}</span>{% endif %} <strong>{{ change.base.accessible_name or "(no name)" }}</strong>
+          {% if change.other.accessible_name != change.base.accessible_name %}{{ icon("arrow-right", 14, "became") }}<span class="visually-hidden">became</span> <strong>{{ change.other.accessible_name or "(no name)" }}</strong>{% endif %}</p>
+        <p>{% for kind in change.kinds %}<span class="pill pill-plain">{{ kind | replace("_", " ") }}{% if not loop.last %},{% endif %}</span> {% endfor %}</p>
+        {% if change.details %}<ul class="small detail-list">{% for line in change.details %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+        {% if change.base.best_locator %}
+        <p class="small">Old locator <code class="expr">{{ change.base.best_locator }}</code>
+          {% if change.best_locator_still_unique is none %}<span class="muted">not checked</span>
+          {% elif change.best_locator_still_unique %}<span class="pill pill-ok">{{ icon("check", 12) }} still unique</span>
+          {% elif change.best_locator_match_count == 0 %}<span class="pill pill-bad">{{ icon("x", 12) }} matches nothing</span>. A test using it will now fail.
+          {% elif change.best_locator_match_count == 1 %}<span class="pill pill-bad">{{ icon("x", 12) }} finds a different element</span>
+          {% else %}<span class="pill pill-bad">{{ icon("x", 12) }} no longer unique</span>{% endif %}
+        </p>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Nothing changed.</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

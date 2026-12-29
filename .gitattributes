@@ -1,0 +1,4 @@
+# Preserve the bytes listed in MANIFEST.sha256 on every checkout.
+* -text
+*.png binary
+*.woff2 binary

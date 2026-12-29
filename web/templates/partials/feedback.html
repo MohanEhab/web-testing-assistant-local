@@ -1,0 +1,47 @@
+{% from "partials/macros.html" import call_badge %}
+<section class="card" id="feedback">
+<h2>Review and feedback</h2>
+{% for case_id in run.case_ids %}
+<form class="run-feedback" method="post" action="/ui/runs/{{ run.run_id }}/feedback">
+<h3>{{ case_id }}</h3>
+{% set case = (review_cases | default({})).get(case_id) %}
+{% set verdict = decisions.get(case_id) %}
+{% if case %}
+<p><strong>{{ case.name }}</strong> · Plan version {{ run.plan_version }}</p>
+<p class="help">Planned actions
+{% for step in case.steps %}{{ "Open page" if step.action == "goto" else step.action | replace("_"," ") | capitalize }}{% if step.element_id %} {{ step.element_id }}{% endif %}{% if not loop.last %} → {% endif %}{% endfor %}
+</p>
+{% else %}<p class="help">Case details unavailable for this version.</p>{% endif %}
+<p>{% for result in results if result.case_id == case_id %}Run result: {{ result.outcome | capitalize }} {% else %}No result recorded. {% endfor %}
+· <strong>{% if verdict %}Saved decision: {{ "Looks right" if verdict == "accept" else "Needs revision" }}{% else %}No decision saved{% endif %}</strong></p>
+<input type="hidden" name="case_id" value="{{ case_id }}">
+<label for="note-{{ case_id }}">Note (required for revision)</label>
+<textarea id="note-{{ case_id }}" name="note" rows="3"></textarea>
+<div class="form-actions"><button class="btn btn-secondary" name="verdict" value="accept">Looks right</button>
+<button class="btn btn-secondary" name="verdict" value="revise">Needs revision</button></div>
+{% for item in feedback if item.case_id == case_id %}
+<p>{{ "Looks right" if item.verdict == "accept" else "Needs revision" }}: {{ item.note }} <span class="muted">{{ item.created_at | when }}</span></p>
+{% endfor %}
+</form>
+{% endfor %}
+<p class="help">AI revision uses the controls selected in the inspection. If none are selected, <a href="/inspections/{{ run.inspection_id }}#findings-card">Review and select controls for revision</a>, then return to this run. Your saved feedback is retained.</p>
+{% include "partials/screen_disclosure.html" %}
+<form method="post" action="/ui/runs/{{ run.run_id }}/revise">
+  {% include "partials/model_recipient.html" %}
+<button class="btn btn-primary" {% if not has_revision %}disabled{% endif %}>Revise the plan from these notes</button>
+</form>
+{% if revision_failure is defined %}
+<p role="status">{{ call_badge(revision_failure) }} {{ revision_failure.error or revision_failure.refusal_reason or "No usable revision was returned." }}</p>
+<p class="help">No revised plan was saved. Review the notes before asking again.</p>
+{% endif %}
+</section>
+<section class="card">
+<h2>Rerun</h2>
+<p class="help">Choose cases for the next approval. No browser starts until you approve the latest code.</p>
+<form class="run-rerun" method="get" action="/ui/runs/{{ run.run_id }}/rerun">
+<fieldset><legend>Cases to rerun</legend>
+{% for case_id in run.case_ids %}<label class="tick"><input name="case_ids" type="checkbox" value="{{ case_id }}"> {{ case_id }}</label>{% endfor %}
+</fieldset>
+<button class="btn btn-secondary">Review rerun approval</button>
+</form>
+</section>

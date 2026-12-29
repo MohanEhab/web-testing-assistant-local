@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Run workbench{% endblock %}
+{% block head_extra %}<script src="/static/workbench.js" defer></script>{% endblock %}
+{% block content %}
+{{ workflow('Run', inspect='/inspections/' ~ run.inspection_id, plan='/plans/' ~ run.plan_id ~ '?version=' ~ run.plan_version,
+    code='/code/' ~ run.code_id ~ '?version=' ~ run.code_version, maintain='/code/' ~ run.code_id ~ '/maintenance') }}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/runs">Test runs</a> / <a href="/runs/{{ run.run_id }}">{{ run.run_id }}</a></nav>
+<div class="page-head"><h1>Run workbench</h1>
+<p class="lede">{{ run.target_origin }} · {{ run.status }} · <a href="/plans/{{ run.plan_id }}?version={{ run.plan_version }}">Plan v{{ run.plan_version }}</a> · <a href="/code/{{ run.code_id }}?version={{ run.code_version }}">Code v{{ run.code_version }}</a></p></div>
+<section class="card" aria-labelledby="tickets"><h2 id="tickets">Failure tickets</h2>
+{% if tickets %}<p>Default drafts use case and element IDs, approved actions, version numbers, outcome, source line and evidence counts. Review the local run for labels and attachments.</p>
+{% if diagnostics %}<p><a href="?diagnostics=false#tickets" data-toggle-diagnostics>Remove raw diagnostics from drafts</a></p>
+{% else %}<p><a href="?diagnostics=true#tickets" data-toggle-diagnostics>Include recorded expected, actual and runner messages</a>, plus local titles, labels, target and evidence paths. Expanded details may contain private data.</p>{% endif %}
+<p class="help">Edits stay in this tab. Copy them before leaving or switching diagnostics.</p>{% endif %}
+{% for name, text in tickets %}
+<article class="ticket"><h3>{{ name }}</h3>
+<label for="ticket-{{ loop.index }}">Edit the draft before sharing. Diagnostics and page text can contain private data.</label>
+<textarea class="code-editor" rows="11" id="ticket-{{ loop.index }}" spellcheck="false">{{ text }}</textarea>
+<button class="btn" type="button" data-copy-ticket="ticket-{{ loop.index }}" hidden>Copy ticket</button>
+<span role="status"></span>
+</article>
+{% else %}<p>No failure or error result has been recorded for this run.</p>{% endfor %}
+</section>
+<section class="card" aria-labelledby="requirements"><h2 id="requirements">Requirement traceability</h2>
+<p>Each row follows a goal sentence through a cited plan expectation to an assertion in the approved spec. A passing case records a case-level result. A partial quote can cover only part of a sentence.</p>
+{% if trace %}<div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Goal sentence and citation</th><th scope="col">Case and assertion</th><th scope="col">Run evidence</th></tr></thead><tbody>
+{% for row in trace %}<tr><td>{{ row.requirement }}{% if row.quote and row.quote != row.requirement %}<br><small>Plan citation: {{ row.quote }}</small>{% endif %}</td>
+<td>{{ row.case_id or '—' }}{% if row.path %}<br><a href="/code/{{ run.code_id }}?version={{ run.code_version }}#file-{{ file_numbers[row.path] }}-line-{{ row.line }}">{{ row.path }} line {{ row.line }}</a>{% endif %}</td>
+<td><span>{{ row.status }}</span>{% if row.status == 'Failure at assertion' and row.kind in ['url','text','page_text','page_text_exact','contains_text'] %}<br><a href="/quality-lab#challenge-title">Try a URL or visible message assertion with synthetic inputs</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>This plan has no recorded goal sentences.</p>{% endif %}
+</section>
+<section class="card" aria-labelledby="history"><h2 id="history">Repeat investigation</h2>
+<p>Compare this run with the latest {{ history_limit }} runs for this code bundle. Comparisons use the same plan and code versions, inspection, target origin, browser mode, ordered scope, approved content and new form message checks. The site deployment and its data can change between runs.</p>
+{% for series in history %}<h3>{{ series.case_id }} · {{ series.label }}</h3>
+<ul>{% for item in series.observations %}<li><a href="/runs/{{ item.run_id }}">{{ item.run_id }}</a> · {{ item.outcome }} · {{ item.when | when }}</li>
+{% else %}<li>No completed comparable run.</li>{% endfor %}</ul>{% endfor %}
+{% if finished and approval.decision == 'approved' %}<details><summary>Review one repeat</summary>
+<form method="post" action="/ui/code/{{ run.code_id }}/run">
+<p>{{ approval.target_origin }} · Code v{{ run.code_version }} · {{ 'Visible browser' if approval.headed else 'Headless browser' }}</p>
+<p>Specs: {{ approval.spec_paths|join(', ') }}<br>Cases: {{ approval.case_ids|join(', ') }}</p>
+{% if approval.feedback_case_ids %}<p>Require new exact messages in the same form for {{ approval.feedback_case_ids|join(', ') }}.</p>{% endif %}
+<input type="hidden" name="version" value="{{ run.code_version }}"><input type="hidden" name="target_origin" value="{{ approval.target_origin }}">
+{% for spec in approval.spec_paths %}<input type="hidden" name="spec_paths" value="{{ spec }}">{% endfor %}
+{% for cid in approval.case_ids %}<input type="hidden" name="case_ids" value="{{ cid }}">{% endfor %}
+{% for cid in approval.feedback_case_ids %}<input type="hidden" name="feedback_case_ids" value="{{ cid }}">{% endfor %}
+{% if approval.headed %}<input type="hidden" name="headed" value="1">{% endif %}
+<button class="btn btn-primary">Approve one repeat</button></form></details>{% endif %}
+</section>
+{% endblock %}

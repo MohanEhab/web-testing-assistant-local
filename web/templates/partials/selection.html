@@ -1,0 +1,27 @@
+{# The selected elements and the Ask button. The findings form replaces this block after every tick,
+   so the count and the button always match the saved selection. With nothing ticked, the call is
+   about the goal and every element in the scope. `selection` comes from
+   routes.selection_context. #}
+{% from "partials/macros.html" import element_chip, icon %}
+{% set s = selection %}
+{% set n = s.ids | length %}
+<div id="selection-summary" class="selection-summary"{% if oob | default(false) %} hx-swap-oob="true"{% endif %} data-selection="{{ s.ids | sort | join(',') }}">
+  <p class="h-small" role="status">Selected elements: {{ n }}</p>
+  {% if s.error %}
+  <p class="banner banner-bad" role="alert"><span class="banner-icon">{{ icon("circle-x") }}</span> <span>{{ s.error }}</span></p>
+  {% endif %}
+  {% if s.ids %}
+  {% if s.hidden %}<p class="help">Your selection includes {{ s.hidden }} hidden control{{ "s" if s.hidden != 1 }}.</p>{% endif %}
+  <ul class="chip-list">
+    {% for element_id in s.ids %}
+    <li><a class="chip-link" href="#finding-{{ element_id }}">{{ element_chip(element_id, s.names) }}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="small">No element ticked: the model gets your goal and every element in this inspection's scope ({{ s.total }} elements), including any captured hidden controls. Tick elements in the table to ask about fewer.</p>
+  {% endif %}
+  <button id="ask-button" type="submit" class="btn btn-primary btn-block">
+    {{ icon("send-horizontal") }}
+    {% if s.ids %}Ask the model about {{ n }} element{{ "s" if n != 1 }}{% else %}Ask the model about every element{% endif %}
+  </button>
+</div>

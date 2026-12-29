@@ -1,0 +1,73 @@
+{# The visual element map (extra 6.4): the full-page screenshot with a numbered box over each visible
+   element. The box positions are percentages of the screenshot, worked out in view.map_boxes, so the
+   boxes stay on their elements at any width. Clicking a box selects its element (static/map.js);
+   without JavaScript the box is a plain link to the element's row in the findings table. #}
+{% from "partials/macros.html" import icon %}
+{% set displayed_ids = findings.rows | map(attribute="element_id") | list %}
+{% if inspection.screenshot_path and "Screenshot saved with form privacy disabled. HTML withheld for form privacy." in inspection.blocked_or_external %}
+  <p class="help">Screenshot form privacy was disabled for this inspection. The image may show values displayed on the page.</p>
+{% endif %}
+{% if not inspection.screenshot_path %}
+  {% if "Screenshot and HTML withheld for form privacy." in inspection.blocked_or_external %}
+    <p><strong>Screenshot withheld for form privacy.</strong> The page contained populated form fields.
+      Even hidden fields can trigger this protection. The boxes below are a layout without a background image.</p>
+    <details><summary>How can I capture a screenshot on a practice site?</summary>
+      <p>For a site with sample data only, the local operator can start the app with
+        <code>WTA_SCREENSHOT_FORM_PRIVACY=off</code>. Start a new inspection after restarting.
+        This can save visible personal data in the image. Existing inspections keep their original evidence.</p>
+    </details>
+  {% else %}
+    <p>No screenshot was saved for this inspection.</p>
+  {% endif %}
+  {% if boxes %}<p><strong>Layout from captured controls.</strong> The numbered boxes show where controls were found.</p>{% endif %}
+  <p class="help"><a href="#findings-card">Browse the captured controls</a> or open the live map below.</p>
+{% endif %}
+{% if inspection.live_map_error %}<p role="status">{{ inspection.live_map_error }}</p>{% endif %}
+{% if inspection.live_map_resources_blocked and inspection.parent_inspection_id %}
+  <p>Some external display resources were blocked. If controls appear missing, <a href="/inspections/{{ inspection.parent_inspection_id }}#element-map">compare with the original inspection</a>.</p>
+{% endif %}
+{% if inspection.screenshot_path or boxes %}
+<div class="map-legend small">
+  <span class="legend-item"><span class="legend-box" aria-hidden="true"></span> Element</span>
+  <span class="legend-item"><span class="legend-box legend-selected" aria-hidden="true">{{ icon("check", 10) }}</span> Selected</span>
+  <span class="legend-item"><span class="legend-box legend-flagged" aria-hidden="true">{{ icon("triangle-alert", 10) }}</span> Has a warning or an accessibility issue</span>
+  <span class="legend-hint muted">Click a box to select or unselect its element.</span>
+</div>
+<div class="map-scroll">
+  <div class="map-frame{% if not inspection.screenshot_path %} map-layout{% endif %}" id="element-map"
+       {% if not inspection.screenshot_path %}role="group" aria-label="Layout from captured controls"
+       style="aspect-ratio: {{ map_size[0] }} / {{ map_size[1] }};"{% endif %}>
+    {% if inspection.screenshot_path %}
+    <img src="/ui/inspections/{{ inspection.inspection_id }}/screenshot"
+         width="{{ inspection.screenshot_width }}" height="{{ inspection.screenshot_height }}"
+         alt="Full-page screenshot of {{ inspection.title or inspection.url }}, with a numbered box over each visible element">
+    {% endif %}
+    {% for box in boxes %}
+    <a id="box-{{ box.element_id }}" href="{% if box.element_id not in displayed_ids %}/inspections/{{ inspection.inspection_id }}{% endif %}#finding-{{ box.element_id }}" data-element-id="{{ box.element_id }}"
+       {% if box.hidden %}data-hidden-control hidden{% endif %}
+       class="map-box{% if box.selected %} is-selected{% endif %}{% if box.flagged %} is-flagged{% endif %}"
+       style="left: {{ box.position.left }}%; top: {{ box.position.top }}%; width: {{ box.position.width }}%; height: {{ box.position.height }}%;"
+       aria-label="Element {{ box.number }}, {{ box.label }}{% if box.hidden %}, hidden control{% endif %}{% if box.flagged %}, has a warning{% endif %}">
+      <span class="map-num" aria-hidden="true">{{ box.number }}{% if box.flagged %}{{ icon("triangle-alert", 10, "map-flag") }}{% endif %}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+<form class="live-map-options" method="post" action="/ui/inspections/{{ inspection.inspection_id }}/live-map">
+  <input type="hidden" name="refresh_map_assets" value="1">
+  <button type="submit" class="btn btn-secondary">Open live map</button>
+  <button type="submit" name="load_site_resources" value="1" class="btn btn-secondary">Open with site resources</button>
+  <details>
+    <summary>How live maps work</summary>
+    <p class="help">Starts a new pass on this computer in a separate Chromium window. Use the page normally.
+    Numbered IDs match the new pass. “New” marks controls added to the scope after capture.
+    “Untracked” marks controls already present in the scope when the pass started. The map tracks up to 500 controls in the main document.
+    Controls inside embedded frames or shadow roots fall outside the captured scope.
+    The map reuses public styles, fonts and images saved during inspection. For older inspections, opening it first reloads the page to collect those assets.
+    If a site appears incomplete, choose <strong>Open with site resources</strong>. A fresh Chromium visit loads the page and holds eligible public display files in memory. The live window reuses these files during startup and blocks external network requests. Redirects, popups and WebSockets stay blocked in the live window.
+    Choose “Move panel” to reposition the map buttons. Labels can overlap when controls are tightly packed.
+    Choose “Finish map” to return to the findings. The window closes after two minutes or when you leave the document.</p>
+  </details>
+  <p class="help">Either option starts a new pass in Chromium. Opening with site resources loads the page again to collect display files.</p>
+</form>

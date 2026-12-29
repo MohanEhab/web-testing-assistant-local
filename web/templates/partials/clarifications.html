@@ -1,0 +1,27 @@
+{# The tester's saved answers to the model's questions, listed under the goal: question, then answer.
+   Uses `session`; `oob` makes it an out-of-band swap after an answer is saved. #}
+<div id="clarifications" class="clarifications" {% if oob | default(false) %}hx-swap-oob="true"{% endif %}>
+  {% set current_answers = [] %}
+  {% set earlier_answers = [] %}
+  {% for item in session.clarifications %}
+    {% set _ = (current_answers if item.goal is none or item.goal == session.goal else earlier_answers).append(item) %}
+  {% endfor %}
+  {% if current_answers %}
+  <p class="h-small">Your answers to the model's questions ({{ current_answers | length }})</p>
+  <dl class="qa-list">
+    {% for item in current_answers %}
+    <dt>{{ item.question }}</dt>
+    <dd>{{ item.answer }}{% if item.answered_at %} <span class="muted small">saved {{ item.answered_at | when(false) }}</span>{% endif %}</dd>
+    {% endfor %}
+  </dl>
+  <p class="help">Sent with your next question as your own requirements, apart from the page data.</p>
+  {% endif %}
+  {% if earlier_answers %}
+  <details><summary>Answers from earlier goals ({{ earlier_answers | length }})</summary>
+    <p>These answers are saved with their original goals. Returning to a goal makes its answers available again.</p>
+    <dl>{% for item in earlier_answers %}
+      <dt>{{ item.question }}</dt><dd>{{ item.answer }}</dd>
+    {% endfor %}</dl>
+  </details>
+  {% endif %}
+</div>

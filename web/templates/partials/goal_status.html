@@ -1,0 +1,9 @@
+{# The line under the goal box that says whether the goal is saved. #}
+{% from "partials/macros.html" import icon %}
+<p id="goal-status" class="goal-status small" role="status">
+  {% if goal_error | default(false) %}<span class="bad-text">Goal not saved: {{ goal_error }}. Your last saved goal is unchanged; correct the text and save again.</span>
+  {% elif saved %}<span class="ok-text">{{ icon("check", 14) }} Goal saved</span>{% if session.updated_at %} at {{ session.updated_at | when(false) }}{% endif %}
+  {% elif session.goal %}<span class="muted">The goal above is saved with this inspection.</span>
+  {% else %}<span class="muted">No goal saved yet.</span>{% endif %}
+</p>
+{% if refresh_clarifications | default(false) %}{% set oob = true %}{% include "partials/clarifications.html" %}{% endif %}

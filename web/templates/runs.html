@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Test runs{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Test runs</h1><p class="lede">Review approved executions, results and feedback.</p></div>
+{% if rows %}
+<div class="card table-scroll">
+<table class="data-table">
+<thead><tr><th>Run / time</th><th>Page</th><th>Code version</th><th>Cases</th><th>Status</th><th>Passed</th><th>Failed</th><th>Errors</th><th>Browser time</th></tr></thead>
+<tbody>{% for run, inspection in rows %}
+<tr><td><a href="/runs/{{ run.run_id }}">{{ run.run_id }}</a><br>{{ run.created_at | when }}</td>
+<td><a href="/inspections/{{ run.inspection_id }}">{{ inspection.title or inspection.url }}</a></td>
+<td><a href="/code/{{ run.code_id }}?version={{ run.code_version }}">Version {{ run.code_version }}</a></td>
+<td>{{ run.case_ids | join(", ") }}</td><td>{{ run.status | replace("_", " ") | capitalize }}</td>
+<td{% if run.passed %} class="ok-text"{% endif %}>{{ run.passed }}</td><td{% if run.failed %} class="bad-text"{% endif %}>{{ run.failed }}</td><td{% if run.errors %} class="bad-text"{% endif %}>{{ run.errors }}</td><td>{{ run.browser_ms | ms }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% else %}<p class="empty">No test runs yet. Review and approve code from a test plan to start a run.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,97 @@
+{% set account = project_usage %}
+{% macro binding(action) %}
+  <input type="hidden" name="action" value="{{ action }}">
+  <input type="hidden" name="model" value="{{ account.model }}">
+  <input type="hidden" name="day" value="{{ account.day }}">
+  <input type="hidden" name="project" value="{{ account.project }}">
+{% endmacro %}
+{% macro inputs(name, unit, first, required=false) %}
+  <div class="usage-inputs">
+    <strong>{{ unit }}</strong>
+    <label>{{ first }}
+      <input name="{{ name }}_used" type="text" maxlength="22" autocomplete="off" {% if required %}required{% endif %}>
+    </label>
+    <label>Limit
+      <input name="{{ name }}_limit" type="text" maxlength="22" autocomplete="off" {% if required %}required{% endif %}>
+    </label>
+  </div>
+{% endmacro %}
+{% if account.provider == "gemini" %}
+<section class="card" id="project-usage" aria-labelledby="project-title">
+  <h2 id="project-title">Gemini project usage</h2>
+  <p><strong>{{ account.model }}</strong> · {% if account.project %}Monitoring project <code>{{ account.project }}</code>{% else %}Project identity unverified{% endif %}</p>
+  <p class="help">Google shares the quota across keys in one project. Check the project in
+    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">AI Studio API keys</a>
+    and select the same project in <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener noreferrer">Rate limits</a>.
+    Never enter a key here.</p>
+  {% if account.invalid_project %}<p class="bad-text" role="alert">The configured monitoring project ID is invalid. Correct the project ID and restart the app.</p>{% endif %}
+  {% if project_error %}<p class="bad-text" role="alert">{{ project_error }} No new reading was saved.</p>
+  {% elif project_updated in ("peaks","today","refresh") %}<p class="ok-text" role="status">Reading saved locally. App budgets are unchanged.</p>
+  {% elif project_updated in ("clear-today","clear-peaks") %}<p role="status">Saved reading removed.</p>{% endif %}
+  {% if account.error %}<p role="alert">A stored reading could not be verified. Enter a new reading to replace it.</p>{% endif %}
+  <h3>Daily requests · {{ account.day }} Pacific time</h3>
+  {% if account.today %}
+    {% set row = account.today.rows[0] %}
+    <dl class="facts facts-tight">
+      <div><dt>Used</dt><dd>{{ row.used | count }}</dd></div>
+      <div><dt>Limit</dt><dd>{{ row.limit | count }}</dd></div>
+      <div><dt>Remaining at observation</dt><dd><strong>{{ row.remaining | count }}</strong></dd></div>
+    </dl>
+    <p class="help">{{ account.today.source }} · {{ account.today.observed | when }}. Later requests may have reduced this balance.
+      {% if account.today.source == "Cloud Monitoring" %}Monitoring data can be delayed or incomplete.{% else %}Time shown is when you recorded the numbers.{% endif %}</p>
+  {% else %}
+    <p><strong>Daily usage and remaining requests unknown.</strong> No project reading for today.</p>
+  {% endif %}
+  <p class="help">Resets at midnight Pacific time ({{ account.reset | when }}). Local usage and historical peaks cannot tell you the current balance.</p>
+  {% if account.project %}
+  <form method="post" action="/ui/usage/project">
+    {{ binding("refresh") }}
+    <button class="btn btn-primary" type="submit">Refresh from Cloud Monitoring</button>
+    <p class="help">Reads the configured project's free-tier metrics with Google Cloud credentials. This does not run Gemini. Verify the project matches the API key.</p>
+  </form>
+  {% else %}
+  <p class="help">Automatic project readings require Google Cloud Monitoring access. The Gemini key alone provides no project balance.</p>
+  {% endif %}
+  <details {% if project_error %}open{% endif %}>
+    <summary>Record today’s usage from AI Studio</summary>
+    <p>Open Charts for this model. Use the current Pacific day's request count (RPD) and daily limit.
+      Leave this blank if you only have a peak or a date range.</p>
+    <form method="post" action="/ui/usage/project">
+      {{ binding("today") }}
+      {{ inputs("rpd", "Requests today", "Used today", true) }}
+      <button type="submit" class="btn btn-secondary">Save daily reading</button>
+    </form>
+    {% if account.today %}<form method="post" action="/ui/usage/project">{{ binding("clear-today") }}<button class="btn btn-secondary">Clear daily reading</button></form>{% endif %}
+  </details>
+  <h3>28-day peaks</h3>
+  {% if account.peaks %}
+    <p class="help">AI Studio entry saved {{ account.peaks.observed | when }}. Each row can peak at a different time. Headroom shows what was left at that peak.</p>
+    <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>Window</th><th class="num">Peak</th><th class="num">Limit</th><th class="num">Headroom at peak</th></tr></thead>
+      <tbody>{% for row in account.peaks.rows %}
+      <tr><th scope="row">{{ row.label }}</th><td class="num">{% if row.rounded %}≈ {% endif %}{{ row.used | count }}</td>
+        <td class="num">{% if row.rounded_limit %}≈ {% endif %}{{ row.limit | count }}</td><td class="num">{% if row.rounded or row.rounded_limit %}≈ {% endif %}{{ row.remaining | count }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}<p class="help">No peak readings saved for this model.</p>{% endif %}
+  <details>
+    <summary>Record 28-day peaks from AI Studio</summary>
+    <p>Copy the peak and limit columns for this model. Values such as 28.98K are accepted. Saving replaces the peak table only.</p>
+    <form method="post" action="/ui/usage/project">
+      {{ binding("peaks") }}
+      {{ inputs("rpm", "Requests per minute", "Peak RPM") }}
+      {{ inputs("tpm", "Input tokens per minute", "Peak TPM") }}
+      {{ inputs("rpd", "Requests per day", "Peak RPD") }}
+      <button type="submit" class="btn btn-secondary">Save peak readings</button>
+    </form>
+    {% if account.peaks %}<form method="post" action="/ui/usage/project">{{ binding("clear-peaks") }}<button class="btn btn-secondary">Clear peak readings</button></form>{% endif %}
+  </details>
+</section>
+{% elif account.provider != "offline" %}
+<section class="card" id="project-usage">
+  <h2>Provider usage</h2>
+  <p>Provider account balance is unavailable for this connection. Check the provider dashboard for shared quotas.
+    {% if account.provider_window %}See the last reported rate window below.{% endif %}</p>
+</section>
+{% endif %}

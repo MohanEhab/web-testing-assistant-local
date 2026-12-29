@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paper Lantern Books - Contact</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="index.html">
+        <img src="img/logo.svg" alt="" width="40" height="40">
+        <span>Paper Lantern Books</span>
+      </a>
+      <nav class="main-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="catalogue.html">Catalogue</a></li>
+          <li><a href="login.html">Sign in</a></li>
+          <li><a href="contact.html" aria-current="page">Contact</a></li>
+        </ul>
+      </nav>
+      <p class="basket" id="basket-summary" aria-live="polite">Basket: 0 items</p>
+    </div>
+  </header>
+
+  <main id="main">
+    <h1>Contact us</h1>
+    <p class="lede">Questions about an order, a book you cannot find, or a reading group? Write to us and a
+      bookseller will reply within two working days.</p>
+
+    <div class="two-column wide-right">
+      <section class="panel" aria-labelledby="contact-form-title">
+        <h2 id="contact-form-title">Send us a message</h2>
+        <form id="contact-form" method="post" action="contact.html" novalidate>
+          <div class="field">
+            <span class="label" id="contact-name-label">Your name</span>
+            <input type="text" id="contact-name" name="name" aria-labelledby="contact-name-label" autocomplete="name" required data-error="Enter your name.">
+          </div>
+          <div class="field">
+            <label for="contact-email">Email address</label>
+            <input type="email" id="contact-email" name="email" autocomplete="email" required data-error="Enter your email address.">
+          </div>
+          <div class="field">
+            <input type="text" name="order_number" placeholder="Order number (optional)">
+          </div>
+          <div class="field">
+            <label for="contact-message">Your message</label>
+            <textarea id="contact-message" name="message" rows="6" required data-error="Write your message."></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="icon-button" id="attach-button" title="Attach a file">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M16.5 6.5 8.4 14.6a2 2 0 0 0 2.8 2.8l8.1-8.1a4 4 0 0 0-5.7-5.7L5.5 11.7a6 6 0 0 0 8.5 8.5l6.2-6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button type="submit">Send message</button>
+          </div>
+          <div class="form-messages" id="contact-messages" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section aria-labelledby="visit-title">
+        <h2 id="visit-title">Visit the shop</h2>
+        <img class="shop-picture" src="img/shop-front.svg" width="320" height="200" alt="Drawing of the Paper Lantern Books shop front: a green door under a glowing paper lantern, with books in both windows.">
+        <address>
+          Paper Lantern Books<br>
+          12 Lamplight Lane<br>
+          Old Harbour Quarter
+        </address>
+        <p>Open Tuesday to Saturday, 10:00 to 18:00.</p>
+        <p>Our monthly reading group is run with a partner site:
+          <a href="https://example.org/" id="partner-link">Visit our reading-group partner</a>
+          (an external site).</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <nav class="footer-nav" aria-label="Footer">
+        <ul>
+          <li><a href="catalogue.html">Catalogue</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="#privacy">Privacy notice</a></li>
+          <li><a href="#top">Back to top</a></li>
+        </ul>
+      </nav>
+      <p class="small" id="privacy">Privacy notice: this is a demo site. Nothing you type is sent anywhere or stored.</p>
+      <p class="small">Paper Lantern Books is a fictional shop for web testing.</p>
+    </div>
+  </footer>
+</body>
+</html>

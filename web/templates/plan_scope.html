@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Review the current test{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Review the current test</h1>
+  {% if field_plan %}
+    {% include "partials/saved_field_plan.html" %}
+  {% else %}
+    <p>The saved goal or selection changed since you opened this page. Earlier drafts remain in your history.</p>
+  {% endif %}
+  <p>This action made no changes and sent no model request.</p>
+  <p><a class="btn btn-secondary" href="/inspections/{{ inspection_id }}#goal">Review the current goal and selected controls</a></p>
+</section>
+{% endblock %}

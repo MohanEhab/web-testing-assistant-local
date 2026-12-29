@@ -1,0 +1,26 @@
+{% if standalone %}{% extends "base.html" %}{% endif %}
+{% block title %}{% if standalone %}Model and browser timing{% endif %}{% endblock %}
+{% block content %}
+{% if standalone %}<nav class="crumbs"><a href="/inspections/{{ summary.inspection_id }}">Inspection</a> / Timing</nav>{% endif %}
+{% set purpose_names = {"suggest": "Suggestion", "screen": "Injection screen", "case_plan": "Case plan", "case_plan_revision": "Plan revision", "codegen": "Code generation"} %}
+<section class="card" id="inspection-timing">
+<h2>Model and browser timing</h2>
+<dl class="facts"><div><dt>Average model response time, session</dt><dd>{{ summary.model_ms_avg_session | ms }}</dd></div>
+<div><dt>Average model response time, page URL</dt><dd>{{ summary.model_ms_avg_page | ms }}</dd></div>
+<div><dt>Fresh / reused calls</dt><dd>{{ summary.fresh_calls }} / {{ summary.reused_calls }}</dd></div></dl>
+<p class="help">Averages include fresh provider calls only.</p>
+<h3>Browser time</h3>
+<p>Inspection: {{ summary.inspection_browser_ms | ms }}. Average test-run browser and test time: {{ summary.test_run_ms_avg | ms }}.</p>
+{% if calls %}
+<div class="table-scroll"><table class="data-table"><thead><tr><th>Call</th><th>Purpose</th><th>Prompt tokens</th><th>Completion tokens</th><th>Thinking tokens</th><th>Response time</th><th>Source</th></tr></thead>
+<tbody>{% for call in calls %}
+<tr><td>{{ call.call_id }}</td><td>{{ purpose_names[call.purpose] }}{% if call.purpose == "codegen" %}, attempt {{ call.attempt }}{% endif %}</td>
+{% for value in [call.prompt_tokens, call.completion_tokens, call.thinking_tokens] %}<td>{{ value if value is not none else "Not reported" }}{% if value is not none and call.token_source == "estimate" %} (estimated){% endif %}</td>{% endfor %}
+<td>{{ call.latency_ms | ms }}{% if call.cached or call.demo_replay %} (original call){% endif %}</td>
+<td>{% if call.demo_replay %}Reused, demo replay{% elif call.cached %}Reused, cache{% elif call.refusal_reason or call.latency_ms is none %}Not sent{% else %}Fresh{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+<p class="help">Reused results carry recorded counts, not new token use.</p>
+{% else %}<p class="empty">No model calls yet.</p>{% endif %}
+</section>
+
+{% endblock %}
