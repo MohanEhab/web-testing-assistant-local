@@ -2,17 +2,21 @@
 
 Turn a requirement into a Playwright test you can review, run and maintain. Choose controls on a real page, check the proposed steps and approve a browser run. If it fails, trace the result back to the requirement and the exact check that ran.
 
-**[Download v2.1.0 for personal evaluation](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.1.0/web-testing-assistant-local-2.1.0.zip)** · [Short demo](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.1.0/pitch.mp4) · [Full walkthrough](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.1.0/walkthrough.mp4) · [Setup guide](GUIDE.md) · [Architecture](ARCHITECTURE.md)
+**[Download v2.2.0 for Windows (.zip)](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.2.0/web-testing-assistant-local-2.2.0.zip)** · [Setup guide](GUIDE.md) · [Use your own Gemini key](GUIDE.md#connect-gemini-on-windows) · [Usage and limits](GUIDE.md#check-remaining-requests) · [Architecture](ARCHITECTURE.md)
 
-[![The Quality lab removes a login warning. Both versions pass a URL check. Only the message check catches the defect.](media/cover.png)](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.1.0/pitch.mp4)
+[![The Quality lab removes a login warning. Both versions pass a URL check. Only the message check catches the defect.](media/cover.png)](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.2.0/pitch.mp4)
 
-## Try it on Windows
+**Reviewing the project for a role?** Watch the [short demo](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.2.0/pitch.mp4) or [full walkthrough](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.2.0/walkthrough.mp4) without installing anything. Both show live Gemini in v2.1.0. This version adds a new Windows setup dialog and usage view.
 
-1. Extract the entire ZIP to a short, writable folder on your computer. Double-click **Start Web Testing Assistant.cmd**. First use needs internet for Python 3.13, the pinned packages and Chromium.
-2. Keep the launcher open. In the app, choose **Quality lab** → **Run assertion challenge**. Leave the sample values unchanged.
-3. Compare the two rows. Both forms stay on `/login`. Only the working form displays `Invalid login`. Which assertion would you keep?
+## Try it on Windows without typing commands
 
-The standard launcher uses a simulated model and real Chromium. **No API key or model fee is required.** For a first generated test, [submit a reading list form and check for “Saved”](GUIDE.md#run-your-first-test). The guide also covers manual setup, optional live models and recovery.
+1. Right-click the ZIP, choose **Extract All** and open the extracted folder. Use a short, writable path.
+2. Double-click **Start Web Testing Assistant.cmd**. Leave its window open. First use needs internet to set up Python 3.13, the app packages and Chromium. The app opens in your browser.
+3. Choose **Quality lab** → **Run assertion challenge** with the sample values. Both forms stay on `/login`. Only the working form displays `Invalid login`. Which assertion would you keep?
+
+The standard launcher uses a simulated model and real Chromium. **No API key or model fee is required.** For a first generated test, [submit a reading list form and check for “Saved”](GUIDE.md#run-your-first-test).
+
+**Prefer live Gemini?** Double-click **Start Live Model.cmd** in the same folder. [Paste your own key in the Windows dialog](GUIDE.md#connect-gemini-on-windows) and review what may be sent before starting. Live requests can incur charges. [Usage and limits](GUIDE.md#check-remaining-requests) shows local requests and lets you record what remained in your project when you checked AI Studio.
 
 ## Follow a test through review
 

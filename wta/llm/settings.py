@@ -1,15 +1,11 @@
-"""The model client's settings (config/model-client.json) and whether the API key is present.
-
-The key itself is read only by `get_api_key()`, and only `wta/llm/gemini.py` calls it. Everything
-else asks `key_configured()`, which answers True or False, so no screen, log or test ever shows the
-key's value.
-"""
+"""Model settings and credential access. Public surfaces expose only whether a key is set."""
 
 from __future__ import annotations
 
 import json
 import os
 import re
+from contextlib import contextmanager
 from ipaddress import ip_address
 from pathlib import Path
 from typing import Literal, Optional
@@ -20,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validat
 
 from wta.models import UsageLimits
 
-# The app folder (D:\GenAi Project\app): wta/llm/settings.py -> wta/llm -> wta -> app.
+# The application root, independent of the launcher's working directory.
 APP_DIR = Path(__file__).resolve().parents[2]
 CONFIG_PATH = APP_DIR / "config" / "model-client.json"
 ENV_PATH = APP_DIR / ".env"
@@ -28,6 +24,10 @@ KEY_NAME = "GEMINI_API_KEY"
 COMPATIBLE_PROVIDER = "openai-compatible"
 COMPATIBLE_KEY = "WTA_COMPATIBLE_API_KEY"
 COMPATIBLE_KEY_URL = "WTA_COMPATIBLE_KEY_BASE_URL"
+
+# One desktop launcher owns one server process. Its request threads share the
+# selected key in memory. Even an empty mapping blocks ambient credentials.
+_desktop_keys: dict[str, str] | None = None
 
 
 def normalized_base_url(url: str) -> str:
@@ -240,15 +240,31 @@ def effective_settings(path: Optional[Path] = None) -> ModelClientSettings:
     return settings
 
 
-def get_api_key(env_path: Optional[Path] = None, *, name: str = KEY_NAME) -> Optional[str]:
-    """The Gemini API key, or None when it is not set.
+@contextmanager
+def desktop_credentials(settings: ModelClientSettings, key: str):
+    """Use only the desktop selection for this server's lifetime, including keyless loopback."""
+    global _desktop_keys
+    if _desktop_keys is not None:
+        raise RuntimeError("A desktop session is already active.")
+    selected = {}
+    if settings.provider == "gemini" and key:
+        selected[KEY_NAME] = key
+    elif settings.provider == COMPATIBLE_PROVIDER and key:
+        selected[COMPATIBLE_KEY] = key
+        selected[COMPATIBLE_KEY_URL] = settings.compatible_base_url
+    _desktop_keys = selected
+    try:
+        yield
+    finally:
+        _desktop_keys = None
 
-    The environment variable wins; otherwise the key is read from app/.env. `dotenv_values` reads the
-    file without copying it into os.environ, so the key never reaches a child process. Only
-    wta/llm/gemini.py may call this; never print or log what it returns.
-    """
+
+def get_api_key(env_path: Optional[Path] = None, *, name: str = KEY_NAME) -> Optional[str]:
+    """Desktop selection only, or for the CLI, the environment followed by .env."""
     if name not in {KEY_NAME, COMPATIBLE_KEY, COMPATIBLE_KEY_URL}:
         raise ValueError("Unknown model credential setting.")
+    if _desktop_keys is not None:
+        return _desktop_keys.get(name)
     value = os.environ.get(name, "").strip()
     if value:
         return value
@@ -267,8 +283,8 @@ def key_configured(env_path: Optional[Path] = None) -> bool:
 
 def compatible_key(settings: ModelClientSettings) -> Optional[str]:
     """Only release the dedicated credential to the base URL configured alongside it."""
-    source = os.environ
-    if COMPATIBLE_KEY not in source and COMPATIBLE_KEY_URL not in source:
+    source = _desktop_keys if _desktop_keys is not None else os.environ
+    if _desktop_keys is None and COMPATIBLE_KEY not in source and COMPATIBLE_KEY_URL not in source:
         source = dotenv_values(ENV_PATH, interpolate=False) if ENV_PATH.is_file() else {}
     binding = source.get(COMPATIBLE_KEY_URL)
     if binding and source.get(COMPATIBLE_KEY):

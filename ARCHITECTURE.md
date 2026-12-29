@@ -47,11 +47,17 @@ In shop v2 the old “Sign in” button locator matches nothing. A rescan compar
 
 **Model access.** The standard Windows launcher and `--demo` use deterministic local replies. A live provider receives structured requests selected by purpose. Page data and supplied inputs may leave the machine. Page-origin eligibility, remote screening permission, model requests and test execution are separate decisions. Screening is fallible. Review the [scope and recipient](GUIDE.md#decide-what-may-leave-your-machine) before enabling any live workflow.
 
+**Usage.** The [Windows dialog](GUIDE.md#connect-gemini-on-windows) collects a Gemini key for one live session. Local budgets use the provider and model's history in this workspace, across keys. [Project readings](GUIDE.md#check-remaining-requests) are separate observations. They neither authorize model calls nor change how local limits are enforced. Opening the usage page makes no provider request.
+
 **Evidence scope.** Browser evidence supports the checks that ran. A click does not establish server acceptance. A case pass cannot establish coverage of uncited requirements. Export checks may withhold a portable suite when the approved run depends on local observations. Review all files before reuse.
 
 **Quality lab.** The assertion challenge uses a fixed headless Chromium exercise on the application's thread pool. It compares two controlled page variants. The generated-test worker follows the separate approval path above. The lab's six plan examples measure only the supplied examples.
 
 ## Validation scope
+
+For this version, [run the offline smoke check](GUIDE.md#verify-your-installation) to verify the bundled form in your installation. It uses a simulated model and real Chromium. It cannot verify a live key, account limits or provider responses.
+
+### Historical checks for 2.1.0
 
 On 29 December 2026, selected Windows checks used Python 3.13.17, headless Chromium, synthetic local pages and simulated or scripted replies. They exercised separate approvals, deliberate regressions, selective reruns, ambiguous locator changes, recovery and portable suites.
 
@@ -67,6 +73,6 @@ The total combines separate runs across development snapshots and an extracted r
 
 A separate local adapter exercise passed two fresh, agent-written responses through a loopback Chat Completions fixture. The same generated test passed, failed on a changed warning and passed after restoration. A matching footer fooled the page-wide assertion. The extra form observer rejected that footer and accepted a new exact message in the form. This exercise used a local handoff and established no hosted API performance, pricing or compatibility.
 
-These checks exclude an independent user trial, a clean-machine desktop install and live provider verification. The evaluation download includes a [repeatable smoke check](GUIDE.md#verify-your-installation) for the reading list form. The broader development suite and its fixtures stay separate.
+These 2.1.0 checks exclude an independent user trial, a clean-machine desktop install and live provider verification. The broader development suite and its fixtures stay separate.
 
 [Overview](README.md) · [User guide](GUIDE.md) · [Evaluation license](LICENSE)

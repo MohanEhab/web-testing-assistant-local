@@ -363,24 +363,27 @@ def update_project_usage(request: Request, services: ServicesDep, history: Histo
     try:
         save_project_usage(services.usage_summary(), form)
     except InvalidInput as exc:
-        return _usage_page(request, services, history, error=str(exc))
+        return _usage_page(request, services, history, error=str(exc), failed_action=first(form, "action"))
     return redirect("/usage?updated=" + quote(first(form, "action")) + "#project-usage")
 
 
-def _usage_page(request, services, history, *, error="", updated=""):
+def _usage_page(request, services, history, *, error="", updated="", failed_action=""):
     calls = services.list_model_calls()
     events = services.list_events() if any(call.purpose not in ("suggest", "screen") for call in calls) else []
     usage = services.usage_summary()
-    return render(request, "usage.html", {
+    response = render(request, "usage.html", {
         "config": services.get_config(),
         "active": "usage",
         "meter": view.build_meter(usage),
-        "project_usage": project_usage(usage),
+        "project_usage": project_usage(usage, for_form=True),
         "project_error": error,
+        "project_failed_action": failed_action,
         "project_updated": updated,
         "calls": calls,
         "artifact_links": artifact_links(calls, events, history),
     }, status_code=422 if error else 200)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 # --------------------------------------------------------------------------------------------

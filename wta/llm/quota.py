@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from typing import Optional
@@ -10,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from wta.llm.clock import as_utc, parse_iso, to_iso
 from wta.llm.settings import ModelClientSettings
-from wta.models import ModelCall, UsageSummary
+from wta.models import ModelCall, SessionUsage, UsageSummary
 from wta.protocols import CallHistory
 
 MINUTE = timedelta(seconds=60)
@@ -209,6 +210,25 @@ def _average(values: list[float]) -> Optional[float]:
     return sum(values) / len(values) if values else None
 
 
+def _session_activity(calls, day_start, now) -> tuple[SessionUsage | None, datetime | None]:
+    """The launcher's clock narrows the displayed activity and last provider report only."""
+    if not os.environ.get("WTA_USAGE_SESSION"):
+        return None, day_start
+    try:
+        started = datetime.fromisoformat(os.environ.get("WTA_USAGE_STARTED_AT", ""))
+        if not started.tzinfo or started > now:
+            return None, None
+        since = max(day_start, as_utc(started))
+    except (ValueError, OverflowError):
+        return None, None
+    current, _, _ = _windows(calls, now, since)
+    return SessionUsage(
+        since=to_iso(since), requests=current.requests, tokens_counted=current.total,
+        inferred_requests=current.inferred, estimated_totals=current.estimated_total_calls,
+        missing_totals=current.unknown_total_calls,
+    ), since
+
+
 def usage_summary(
     history: CallHistory,
     *,
@@ -227,6 +247,7 @@ def usage_summary(
     identity = provider or settings.provider_identity
     scoped = [c for c in calls_for_quota(history, now, settings) if c.provider == identity and c.model == settings.model]
     day, minute, _ = _windows(scoped, now, day_start)
+    session, report_start = _session_activity(scoped, day_start, now) if identity != "offline" else (None, None)
     today = [call for call in scoped if day_start <= parse_iso(call.created_at) <= now]
     today.sort(key=lambda call: parse_iso(call.created_at))
 
@@ -243,6 +264,7 @@ def usage_summary(
     return UsageSummary(
         provider=identity,
         as_of=to_iso(now),
+        session=session,
         model=settings.model,
         quota_day_start=to_iso(day_start),
         next_reset_at=to_iso(next_reset),
@@ -260,8 +282,8 @@ def usage_summary(
         missing_output_calls_today=day.missing_output_calls, missing_thinking_calls_today=day.missing_thinking_calls,
         estimated_input_calls_today=day.estimated_input_calls,
         unknown_input_calls_last_minute=minute.unknown_input_calls, estimated_input_calls_last_minute=minute.estimated_input_calls,
-        rate_limit_snapshot=max((c.rate_limit_snapshot for c in scoped if c.rate_limit_snapshot
-                                 and day_start <= parse_iso(c.rate_limit_snapshot.observed_at) <= now),
+        rate_limit_snapshot=max((c.rate_limit_snapshot for c in scoped if c.rate_limit_snapshot and report_start
+                                 and report_start <= parse_iso(c.rate_limit_snapshot.observed_at) <= now),
                                 key=lambda s: parse_iso(s.observed_at), default=None),
         limits=settings.limits,
         model_ms_avg=_average(model_ms),

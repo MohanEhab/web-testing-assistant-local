@@ -2,15 +2,17 @@
 
 Use the bundled pages and fictional data for your first run. You need one private workspace and permission to test any other site you open. The standard Windows launcher and the command-line demo simulate model replies locally. Both use a real browser.
 
-[First test](#run-your-first-test) · [Deliberate failure](#compare-two-expectations) · [Locator repair](#repair-a-renamed-button) · [Portable tests](#export-an-approved-test) · [Model settings](#use-your-own-model) · [Recovery](#restore-or-reset) · [Troubleshooting](#troubleshooting)
+[First test](#run-your-first-test) · [Live Gemini](#connect-gemini-on-windows) · [Remaining requests](#check-remaining-requests) · [Deliberate failure](#compare-two-expectations) · [Locator repair](#repair-a-renamed-button) · [Portable tests](#export-an-approved-test) · [Recovery](#restore-or-reset) · [Troubleshooting](#troubleshooting)
 
 ## Start on Windows
 
-1. [Download the 2.1.0 ZIP](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.1.0/web-testing-assistant-local-2.1.0.zip). Choose **Extract All** and use a short, private, writable path. Open the folder containing `requirements.txt`.
-2. Double-click **Start Web Testing Assistant.cmd**. If Python 3.13 is missing, the launcher can offer to install it with Windows Package Manager. Review the prompts. First use downloads the pinned packages and Chromium.
-3. Keep the console open. The app and test site have **different addresses**. Open the application address in your browser if it does not open automatically. The app usually runs at `http://127.0.0.1:8042/` and the shop at `http://127.0.0.1:8842/login.html`. Use the addresses printed in your console.
+The Windows launchers work without typing commands. To preview the workflow without installing the app, watch the [short demo](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.2.0/pitch.mp4) or [full walkthrough](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.2.0/walkthrough.mp4). Both were recorded with live Gemini on v2.1.0. Follow the steps here for the new setup dialog and usage view.
 
-The application starts with the bookshop sign-in page in **Page address**. Keep that address for the [two-case exercise](#compare-two-expectations), or switch to the simpler form below. Press **Ctrl+C** in the launcher when finished.
+1. [Download the 2.2.0 ZIP](https://github.com/MohanEhab/web-testing-assistant-local/releases/download/v2.2.0/web-testing-assistant-local-2.2.0.zip). Right-click it and choose **Extract All**. Use a short, private, writable path. Open the extracted folder containing the three **Start** files. Windows may hide the `.cmd` extension.
+2. Double-click **Start Web Testing Assistant.cmd** for the keyless demo. If Python 3.13 is missing, the launcher can offer to install it with Windows Package Manager. Review the prompts. First use downloads the pinned packages and Chromium.
+3. Leave the launcher window open. The app and test site have **different addresses**. Open the application address in your browser if it does not open automatically. The app usually runs at `http://127.0.0.1:8042/` and the shop at `http://127.0.0.1:8842/login.html`. Use the addresses printed in your launcher.
+
+The application starts with the bookshop sign-in page in **Page address**. Keep that address for the [two-case exercise](#compare-two-expectations), or switch to the simpler form below. Press **Ctrl+C** in the launcher when finished. To try [live Gemini](#connect-gemini-on-windows), use the separate live launcher in the same folder.
 
 ## Run your first test
 
@@ -155,7 +157,34 @@ For **zero model spend**, stay with **Start Web Testing Assistant.cmd** or `--de
 | **Start Live Model.cmd** | Gemini by default, or your private model configuration. The supplied profile allows HTTP on localhost and 127.0.0.1 at any port. | `data/windows-launcher/` |
 | **Start Practice Demo.cmd** | **Live Gemini**. Adds all paths on `https://automationexercise.com` and `https://practicesoftwaretesting.com` to the local origins. | `data/practice-demo/` |
 
-For either live launcher, read the named recipient, model and origins. Type `y` and press Enter only if they are correct. When prompted, enter your own key in the masked prompt for that session. Keep keys out of JSON, goals, screenshots and test cases.
+### Connect Gemini on Windows
+
+Check [Google’s terms](https://aistudio.google.com/docs/terms) and [pricing](https://aistudio.google.com/docs/pricing) first. Gemini API access is for developers aged 18 or older using it for professional or business purposes. For a free evaluation in the EEA, UK or Switzerland, use the offline demo. Elsewhere, confirm your project and model qualify for free access and keep billing off if you want to avoid a charge. Use fictional data. Google may use free-tier inputs and outputs to improve its products.
+
+1. Double-click **Start Live Model.cmd**. First use runs the same setup as the offline demo. In the Windows dialog, check the recipient, model and list of sites. Review [what may leave your machine](#decide-what-may-leave-your-machine).
+2. Choose **Open Google AI Studio** or go to [API keys](https://aistudio.google.com/apikey). Sign in to your own account. Select a project you may use, then copy an existing Gemini key or choose **Create API key**. Google provides [instructions for creating keys](https://aistudio.google.com/docs/api-key).
+3. Return to the dialog and choose **Paste key**. Only the key belongs in the masked field. Review the sharing details. If you agree, tick the consent box and choose **Start live session**. To practice without sending model requests, choose **Use offline demo**. **Cancel** closes setup.
+4. Keep the launcher open while you work. Press **Ctrl+C** in that window to end the session. Closing the browser tab alone leaves the server running.
+
+The Windows launcher asks for a key on each new Gemini session. It ignores saved keys and does not write your key to a file. Reopening a running session keeps its existing settings. Keep keys out of the browser form, usage page, test goals, screenshots and configuration files. Clear your clipboard after pasting.
+
+**Start Practice Demo.cmd** also uses live Gemini. Choose it only if you need the two additional practice sites listed above and have permission to share their content.
+
+### Check remaining requests
+
+Open **Usage and limits** in the app. **This live session today** shows requests sent and tokens counted since the current Windows session began or the last daily reset, whichever was later. A retry can add a request. Some responses lack token counts. **Refresh local counts** updates this view without calling the provider.
+
+**Local usage and budgets** includes earlier sessions in this workspace for the same provider and model, even under other keys. Both supplied profiles start without local request or token budgets.
+
+For the shared Gemini project, use **Gemini project usage**. The app shows **unknown** until you supply a reading. A Gemini key alone cannot tell the app how many requests other tools have made.
+
+1. In [AI Studio API keys](https://aistudio.google.com/apikey), check the project that owns your key. In [Rate limits](https://aistudio.google.com/rate-limit), select that project and the model shown in the app.
+2. Find the request count and daily limit for the **current Pacific date**. If you see only a 28-day peak, leave today's reading empty. A peak may belong to another day.
+3. Under **Record today’s usage from AI Studio**, enter the two whole numbers under **Used today** and **Daily limit**, then select **Save daily reading**. Keep the key itself out of this page.
+
+For example, if you enter 12 used and a daily limit of 50, **Requests left when recorded** shows **38**. The timestamp marks when you saved the numbers. Calls from any key in the same project can reduce that figure. Check the dashboard again for a fresh count. A new Windows session starts without a project reading. Daily readings expire at [midnight Pacific time](https://aistudio.google.com/docs/rate-limits).
+
+Recording a reading leaves local budgets unchanged. Request counts cannot tell you the monetary balance or guarantee a successful call. Check the provider for billing, shorter rate windows and model access.
 
 ### Choose a model
 
@@ -173,7 +202,7 @@ For an existing compatible server, a minimal private file can look like this. Re
 }
 ```
 
-The app appends `/chat/completions`. The endpoint needs nonstreaming Chat Completions, strict JSON Schema responses and `max_completion_tokens`. This adapter uses the server's reasoning defaults. A loopback server can run without a key. Remote endpoints require HTTPS and authentication. If configuring an authenticated endpoint through the environment, set `WTA_COMPATIBLE_API_KEY` and its matching `WTA_COMPATIBLE_KEY_BASE_URL` together. Gemini accepts `GEMINI_API_KEY`.
+The app appends `/chat/completions`. The endpoint needs nonstreaming Chat Completions, strict JSON Schema responses and `max_completion_tokens`. This adapter uses the server's reasoning defaults. A loopback server can run without a key. Remote endpoints require HTTPS and authentication. For advanced command-line use, configure `WTA_COMPATIBLE_API_KEY` and its matching `WTA_COMPATIBLE_KEY_BASE_URL` together. The Gemini command-line client accepts `GEMINI_API_KEY`.
 
 Close any existing live launcher. In a new PowerShell window, from the application folder, point to your private file and check the resolved settings before starting.
 
@@ -190,7 +219,7 @@ The check reads local settings. It does not verify provider access, compatibilit
 - **Page access.** Chromium visits the address you supply. Only use authorized test sites and fictional inputs. The `send_pages_from` list governs eligibility for model requests. An origin covers every path on that scheme, host and port. Adding a path cannot limit it to one form.
 - **Screening.** Local checks run during inspection. Optional Gemini screening needs separate permission per inspection. It can send the title and eligible text, labels, attributes and nearby text from the captured scope, including unselected controls and captured hidden fields in same-origin frames. Compatible endpoints use local screening.
 - **Later requests.** Even with remote screening off, a live suggestion, proposal, revision or code request can send your inputs and eligible evidence. For suggestions, selecting nothing puts the entire captured scope in consideration, subject to limits. A plan proposal needs a saved goal and selected controls. Check the recipient and selected evidence first.
-- **Cost.** One action can involve multiple requests, including a correction attempt. **Usage and limits** reports local activity and distinguishes estimates where available. The supplied project limits are empty. Check your provider's own usage and billing for the full account.
+- **Cost.** One action can involve multiple requests, including a correction attempt. [Review local activity and your latest project reading](#check-remaining-requests) before trying again.
 
 ## Restore or reset
 
@@ -207,6 +236,8 @@ Inspection screenshot protection is on by default. The explicit `WTA_SCREENSHOT_
 | Symptom | What to do |
 | --- | --- |
 | Launcher closes or setup stalls | Extract the full ZIP, use a short writable folder, install Python 3.13 if necessary and run the [offline setup check](#verify-your-installation). First use needs internet. |
+| Live dialog unavailable | Use the offline demo or repair the Python 3.13 installation with the Tcl/Tk option enabled. Relaunch **Start Live Model.cmd**. |
+| Remaining requests unknown | [Check the current project and model](#check-remaining-requests). Leave the reading blank if the daily count or limit is missing. Zero means a known count. |
 | No desktop display | Clear **Show the browser while it inspects** and **Show the browser while it runs**. Leave the live map closed. |
 | Previous shop port is busy | Stop the other shop if it is yours and restart. Otherwise inspect the new address and create a new test there. Never run an old approval against an unfamiliar service. |
 | Proposal or approval is unavailable | Save the goal, select unique controls and resolve each question or assumption. Start from a repeatable page address without a query or fragment. |

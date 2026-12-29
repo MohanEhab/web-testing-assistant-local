@@ -7,6 +7,7 @@ import os
 import re
 import tempfile
 import threading
+import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -21,6 +22,8 @@ from wta.protocols import InvalidInput
 
 PACIFIC = ZoneInfo("America/Los_Angeles")
 PROJECT_ENV = "WTA_GEMINI_MONITORING_PROJECT"
+SESSION_ENV = "WTA_USAGE_SESSION"
+_INSTANCE = uuid.uuid4().hex
 _LOCK = threading.Lock()
 PERIODS = {"rpm": "Requests per minute", "tpm": "Input tokens per minute", "rpd": "Requests per day"}
 
@@ -39,6 +42,13 @@ class Observation(BaseModel):
     observed: datetime
     period: Literal["today", "peaks"]
     values: dict[Literal["rpm", "tpm", "rpd"], Counter]
+    session: str = ""
+
+
+def _binding() -> str:
+    """An opaque local form identifier. Never read, copy or fingerprint the API key."""
+    launch = os.environ.get(SESSION_ENV, "")
+    return hashlib.sha256(f"{_INSTANCE}\0{launch}\0{config.data_dir()}".encode()).hexdigest()
 
 
 def _number(raw: str, *, peaks: bool) -> tuple[int, bool]:
@@ -47,7 +57,7 @@ def _number(raw: str, *, peaks: bool) -> tuple[int, bool]:
         raise InvalidInput("Enter a non-negative count. Blank and zero have different meanings.")
     suffix = value[-1] if value[-1] in "KM" else ""
     if not peaks and (suffix or "." in value):
-        raise InvalidInput("For today, enter the whole request numbers from the daily chart.")
+        raise InvalidInput("Use whole numbers for today. A rounded value like 1K cannot give an exact count.")
     number = Decimal(value.removesuffix(suffix).replace(",", "")) * {"": 1, "K": 1000, "M": 1000000}[suffix]
     if number > 10**15 or number != int(number):
         raise InvalidInput("The value must represent a whole count up to 1,000,000,000,000,000.")
@@ -66,9 +76,15 @@ def _load(model: str, project: str, period: str, now: datetime) -> tuple[dict | 
         return None, False
     except (OSError, ValidationError):
         return None, True
+    # Only an explicitly named CLI monitoring project can be carried across
+    # launches. Old entries without a project or session cannot be attributed.
+    if record.session != ("" if project else _binding()):
+        return None, False
     if ((record.model, record.project, record.period) != (model, project, period)
             or not record.observed.tzinfo or record.observed > now or not record.values
-            or (period == "today" and set(record.values) != {"rpd"})):
+            or (record.source == "Cloud Monitoring" and (not project or period != "today"))
+            or (period == "today" and (set(record.values) != {"rpd"}
+                or record.values["rpd"].rounded or record.values["rpd"].rounded_limit))):
         return None, True
     observed_day = record.observed.astimezone(PACIFIC).date()
     if period == "today" and observed_day != now.astimezone(PACIFIC).date():
@@ -82,6 +98,10 @@ def _load(model: str, project: str, period: str, now: datetime) -> tuple[dict | 
 
 
 def _project() -> str:
+    if os.environ.get(SESSION_ENV):
+        # The desktop launcher accepts one model credential for this launch.
+        # A monitoring project configured for another account is unrelated.
+        return ""
     project = os.environ.get(PROJECT_ENV, "").strip()
     if project:
         from wta.gemini_monitoring import is_valid_project
@@ -90,7 +110,7 @@ def _project() -> str:
     return project
 
 
-def project_usage(usage: UsageSummary, *, now: datetime | None = None) -> dict:
+def project_usage(usage: UsageSummary, *, now: datetime | None = None, for_form: bool = False) -> dict:
     """Never contact a provider on page load. Expire daily figures at the provider's midnight."""
     now = now or datetime.now(timezone.utc)
     result = dict(provider=usage.provider, model=usage.model, today=None, peaks=None, error=False, invalid_project=False,
@@ -106,6 +126,8 @@ def project_usage(usage: UsageSummary, *, now: datetime | None = None) -> dict:
                       invalid_project=True)
         return result
     result.update(project=project, day=day.isoformat(), reset=reset.astimezone(timezone.utc).isoformat())
+    if for_form:
+        result["binding"] = _binding()
     for period in ("today", "peaks"):
         result[period], damaged = _load(usage.model, project, period, now)
         result["error"] |= damaged
@@ -139,7 +161,10 @@ def save_project_usage(usage: UsageSummary, form: dict[str, list[str]], *, now: 
     supplied_time = now
     now = now or datetime.now(timezone.utc)
     project = _project()
+    binding = _binding()
     day = now.astimezone(PACIFIC).date()
+    if ("binding" in form or os.environ.get(SESSION_ENV)) and form.get("binding") != [binding]:
+        raise InvalidInput("The app session or workspace changed. Reload Usage and limits first.")
     if (usage.provider != "gemini" or form.get("model") != [usage.model]
             or form.get("project", [""]) != [project] or form.get("day") != [day.isoformat()]):
         raise InvalidInput("The model, project or Pacific day changed. Reload Usage and limits first.")
@@ -180,7 +205,7 @@ def save_project_usage(usage: UsageSummary, form: dict[str, list[str]], *, now: 
     try:
         with _LOCK:
             current = supplied_time or datetime.now(timezone.utc)
-            if (day != current.astimezone(PACIFIC).date() or project != _project()
+            if (day != current.astimezone(PACIFIC).date() or project != _project() or binding != _binding()
                     or revision != _revision(path)):
                 raise InvalidInput("The saved reading, project or day changed. Reload the page and try again.")
             if action.startswith("clear-"):
@@ -191,7 +216,7 @@ def save_project_usage(usage: UsageSummary, form: dict[str, list[str]], *, now: 
                 if previous and (observed <= datetime.fromisoformat(previous["observed"])
                                  or values["rpd"].used < previous["rows"][0]["used"]):
                     raise InvalidInput("The provider returned an older or lower count. The saved reading was kept.")
-            _write(path, Observation(model=usage.model, project=project, period=period,
+            _write(path, Observation(model=usage.model, project=project, period=period, session="" if project else binding,
                                      source="Cloud Monitoring" if action == "refresh" else "AI Studio entry",
                                      observed=observed, values=values))
     except OSError as exc:

@@ -539,9 +539,21 @@ class UsageLimits(BaseModel):
     checked_on: Optional[str] = None
 
 
+class SessionUsage(BaseModel):
+    """Activity in this workspace for the selected model since launch or the last daily reset."""
+
+    since: str
+    requests: int
+    tokens_counted: int
+    inferred_requests: int
+    estimated_totals: int
+    missing_totals: int
+
+
 class UsageSummary(BaseModel):
     provider: str = "gemini"
     as_of: Optional[str] = None
+    session: Optional[SessionUsage] = Field(default=None, exclude_if=lambda value: value is None)
     model: str
     quota_day_start: str  # ISO 8601 UTC of the last daily reset
     next_reset_at: str  # ISO 8601 UTC

@@ -1,97 +1,130 @@
+{% from "partials/macros.html" import icon %}
 {% set account = project_usage %}
 {% macro binding(action) %}
   <input type="hidden" name="action" value="{{ action }}">
   <input type="hidden" name="model" value="{{ account.model }}">
   <input type="hidden" name="day" value="{{ account.day }}">
   <input type="hidden" name="project" value="{{ account.project }}">
+  <input type="hidden" name="binding" value="{{ account.binding }}">
 {% endmacro %}
-{% macro inputs(name, unit, first, required=false) %}
-  <div class="usage-inputs">
-    <strong>{{ unit }}</strong>
+{% macro inputs(name, unit, first, daily=false) %}
+  <div class="usage-inputs{% if daily %} usage-daily{% endif %}">
+    {% if not daily %}<strong>{{ unit }}</strong>{% endif %}
     <label>{{ first }}
-      <input name="{{ name }}_used" type="text" maxlength="22" autocomplete="off" {% if required %}required{% endif %}>
+      <input name="{{ name }}_used" type="text" maxlength="22" autocomplete="off"
+             {% if daily %}inputmode="numeric" required aria-describedby="daily-help"{% endif %}>
     </label>
-    <label>Limit
-      <input name="{{ name }}_limit" type="text" maxlength="22" autocomplete="off" {% if required %}required{% endif %}>
+    <label>{{ "Daily limit" if daily else "Limit" }}
+      <input name="{{ name }}_limit" type="text" maxlength="22" autocomplete="off"
+             {% if daily %}inputmode="numeric" required aria-describedby="daily-help"
+             {% else %}aria-label="{{ unit }} limit"{% endif %}>
     </label>
   </div>
 {% endmacro %}
+{% if project_error %}
+  <p class="bad-text" role="alert" tabindex="-1" autofocus>{{ project_error }} No new reading was saved.
+    <a href="/usage">Reload usage</a></p>
+{% endif %}
 {% if account.provider == "gemini" %}
 <section class="card" id="project-usage" aria-labelledby="project-title">
-  <h2 id="project-title">Gemini project usage</h2>
-  <p><strong>{{ account.model }}</strong> · {% if account.project %}Monitoring project <code>{{ account.project }}</code>{% else %}Project identity unverified{% endif %}</p>
-  <p class="help">Google shares the quota across keys in one project. Check the project in
-    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">AI Studio API keys</a>
-    and select the same project in <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener noreferrer">Rate limits</a>.
-    Never enter a key here.</p>
-  {% if account.invalid_project %}<p class="bad-text" role="alert">The configured monitoring project ID is invalid. Correct the project ID and restart the app.</p>{% endif %}
-  {% if project_error %}<p class="bad-text" role="alert">{{ project_error }} No new reading was saved.</p>
-  {% elif project_updated in ("peaks","today","refresh") %}<p class="ok-text" role="status">Reading saved locally. App budgets are unchanged.</p>
-  {% elif project_updated in ("clear-today","clear-peaks") %}<p role="status">Saved reading removed.</p>{% endif %}
-  {% if account.error %}<p role="alert">A stored reading could not be verified. Enter a new reading to replace it.</p>{% endif %}
-  <h3>Daily requests · {{ account.day }} Pacific time</h3>
-  {% if account.today %}
-    {% set row = account.today.rows[0] %}
-    <dl class="facts facts-tight">
-      <div><dt>Used</dt><dd>{{ row.used | count }}</dd></div>
-      <div><dt>Limit</dt><dd>{{ row.limit | count }}</dd></div>
-      <div><dt>Remaining at observation</dt><dd><strong>{{ row.remaining | count }}</strong></dd></div>
-    </dl>
-    <p class="help">{{ account.today.source }} · {{ account.today.observed | when }}. Later requests may have reduced this balance.
-      {% if account.today.source == "Cloud Monitoring" %}Monitoring data can be delayed or incomplete.{% else %}Time shown is when you recorded the numbers.{% endif %}</p>
-  {% else %}
-    <p><strong>Daily usage and remaining requests unknown.</strong> No project reading for today.</p>
+  <div class="project-grid">
+    <div>
+      <h2 id="project-title">Gemini project usage</h2>
+      <p><strong class="mono">{{ account.model }}</strong> · {{ account.day }} Pacific time</p>
+      {% if account.invalid_project %}
+        <p class="bad-text" role="alert">The monitoring project ID is invalid. Correct the ID and restart the app.</p>
+      {% elif account.project %}
+        <p>Monitoring project <code>{{ account.project }}</code>. Check that your key belongs to this project.</p>
+      {% endif %}
+      {% if account.error %}<p class="bad-text" role="alert">A saved reading could not be verified. Enter a new one to replace it.</p>{% endif %}
+      {% if account.today %}
+        {% set row = account.today.rows[0] %}
+        <dl class="usage-numbers" aria-label="Remaining at observation">
+          <div><dt>Requests left when recorded</dt><dd>{{ row.remaining | count }}</dd></div>
+          <div><dt>Used</dt><dd>{{ row.used | count }}</dd></div>
+          <div><dt>Daily limit</dt><dd>{{ row.limit | count }}</dd></div>
+        </dl>
+        {% if row.used > row.limit %}<p class="warn-text">Usage exceeds the entered limit. Check both figures in AI Studio.</p>
+        {% elif not row.remaining %}<p class="warn-text">The recorded daily limit was reached.</p>{% endif %}
+        <p>{{ account.today.source }} · {{ account.today.observed | when }}.
+          {% if account.today.source == "Cloud Monitoring" %}Google’s free-tier metrics can be delayed.
+          {% else %}This is the time you saved the numbers.{% endif %} Later requests may have reduced the balance.</p>
+      {% else %}
+        <dl class="usage-numbers">
+          <div><dt>Requests left today</dt><dd>Unknown</dd></div>
+        </dl>
+        <p>The key alone cannot show how much is left. All keys in the same project share this quota.</p>
+      {% endif %}
+      <p class="help">Daily requests reset at midnight Pacific time ({{ account.reset | when }}).
+        Other limits can still apply.</p>
+      {% if account.project %}
+        <form method="post" action="/ui/usage/project">
+          {{ binding("refresh") }}
+          <button class="btn btn-secondary" type="submit">Refresh from Cloud Monitoring</button>
+          <p class="help">Uses separate Google Cloud credentials to read free-tier counters. No model request is sent.</p>
+        </form>
+      {% endif %}
+    </div>
+    <div class="project-entry">
+      <h3>Check in Google AI Studio</h3>
+      <p>Find your project under <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">API keys {{ icon("external-link", 13) }}</a>.
+        Select the same project and model in
+        <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener noreferrer">Rate limits {{ icon("external-link", 13) }}</a>.</p>
+      {% if not account.invalid_project %}
+        <details {% if not account.today or project_failed_action == "today" %}open{% endif %}>
+          <summary>Record today’s usage from AI Studio</summary>
+          <p id="daily-help">Use the exact requests per day (RPD) for {{ account.day }} Pacific time.
+            Skip this if you only see a peak or a date range. Never enter a key here.</p>
+          <form method="post" action="/ui/usage/project">
+            {{ binding("today") }}
+            {{ inputs("rpd", "Requests today", "Used today", true) }}
+            <button type="submit" class="btn btn-primary">Save daily reading</button>
+          </form>
+          {% if account.today %}<form method="post" action="/ui/usage/project">{{ binding("clear-today") }}<button class="btn btn-secondary">Clear daily reading</button></form>{% endif %}
+        </details>
+        <p class="help">{% if not account.project %}The app cannot verify the key’s project. Readings appear only during this launch. {% endif %}Saving a reading leaves local budgets unchanged.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% if not account.invalid_project %}
+    {% if (project_updated in ("today", "refresh") and account.today) or (project_updated == "peaks" and account.peaks) %}
+      <p class="ok-text" role="status">Reading saved locally.</p>
+    {% elif project_updated in ("clear-today", "clear-peaks") %}<p role="status">Saved reading removed.</p>{% endif %}
+    <details class="usage-peaks" {% if project_failed_action == "peaks" or (project_updated == "peaks" and account.peaks) %}open{% endif %}>
+      <summary>28-day peaks{% if account.peaks %} · recorded {{ account.peaks.observed | when }}{% endif %}</summary>
+      <p>Each row shows the highest usage in that period. Peaks can happen at different times and cannot tell you what is left today.</p>
+      {% if account.peaks %}
+        <div class="table-scroll">
+          <table class="data-table usage-table">
+            <thead><tr><th scope="col">Window</th><th scope="col" class="num">Peak</th><th scope="col" class="num">Limit</th><th scope="col" class="num">Left at peak</th></tr></thead>
+            <tbody>{% for row in account.peaks.rows %}
+            <tr><th scope="row">{{ row.label }}</th>
+              <td class="num" data-label="Peak">{% if row.rounded %}≈ {% endif %}{{ row.used | count }}</td>
+              <td class="num" data-label="Limit">{% if row.rounded_limit %}≈ {% endif %}{{ row.limit | count }}</td>
+              <td class="num" data-label="Left at peak">{% if row.rounded or row.rounded_limit %}≈ {% endif %}{{ row.remaining | count }}</td></tr>
+            {% endfor %}</tbody>
+          </table>
+        </div>
+      {% endif %}
+      <details {% if project_failed_action == "peaks" %}open{% endif %}>
+        <summary>Record 28-day peaks from AI Studio</summary>
+        <p>Copy each peak and limit for this model. Numbers like 28.98K are approximate. Saving replaces the whole peak table.</p>
+        <form method="post" action="/ui/usage/project">
+          {{ binding("peaks") }}
+          {{ inputs("rpm", "Requests per minute", "Peak RPM") }}
+          {{ inputs("tpm", "Input tokens per minute", "Peak TPM") }}
+          {{ inputs("rpd", "Requests per day", "Peak RPD") }}
+          <button type="submit" class="btn btn-secondary">Save peak readings</button>
+        </form>
+        {% if account.peaks %}<form method="post" action="/ui/usage/project">{{ binding("clear-peaks") }}<button class="btn btn-secondary">Clear peak readings</button></form>{% endif %}
+      </details>
+    </details>
   {% endif %}
-  <p class="help">Resets at midnight Pacific time ({{ account.reset | when }}). Local usage and historical peaks cannot tell you the current balance.</p>
-  {% if account.project %}
-  <form method="post" action="/ui/usage/project">
-    {{ binding("refresh") }}
-    <button class="btn btn-primary" type="submit">Refresh from Cloud Monitoring</button>
-    <p class="help">Reads the configured project's free-tier metrics with Google Cloud credentials. This does not run Gemini. Verify the project matches the API key.</p>
-  </form>
-  {% else %}
-  <p class="help">Automatic project readings require Google Cloud Monitoring access. The Gemini key alone provides no project balance.</p>
-  {% endif %}
-  <details {% if project_error %}open{% endif %}>
-    <summary>Record today’s usage from AI Studio</summary>
-    <p>Open Charts for this model. Use the current Pacific day's request count (RPD) and daily limit.
-      Leave this blank if you only have a peak or a date range.</p>
-    <form method="post" action="/ui/usage/project">
-      {{ binding("today") }}
-      {{ inputs("rpd", "Requests today", "Used today", true) }}
-      <button type="submit" class="btn btn-secondary">Save daily reading</button>
-    </form>
-    {% if account.today %}<form method="post" action="/ui/usage/project">{{ binding("clear-today") }}<button class="btn btn-secondary">Clear daily reading</button></form>{% endif %}
-  </details>
-  <h3>28-day peaks</h3>
-  {% if account.peaks %}
-    <p class="help">AI Studio entry saved {{ account.peaks.observed | when }}. Each row can peak at a different time. Headroom shows what was left at that peak.</p>
-    <div class="table-scroll">
-    <table class="data-table">
-      <thead><tr><th>Window</th><th class="num">Peak</th><th class="num">Limit</th><th class="num">Headroom at peak</th></tr></thead>
-      <tbody>{% for row in account.peaks.rows %}
-      <tr><th scope="row">{{ row.label }}</th><td class="num">{% if row.rounded %}≈ {% endif %}{{ row.used | count }}</td>
-        <td class="num">{% if row.rounded_limit %}≈ {% endif %}{{ row.limit | count }}</td><td class="num">{% if row.rounded or row.rounded_limit %}≈ {% endif %}{{ row.remaining | count }}</td></tr>
-      {% endfor %}</tbody>
-    </table></div>
-  {% else %}<p class="help">No peak readings saved for this model.</p>{% endif %}
-  <details>
-    <summary>Record 28-day peaks from AI Studio</summary>
-    <p>Copy the peak and limit columns for this model. Values such as 28.98K are accepted. Saving replaces the peak table only.</p>
-    <form method="post" action="/ui/usage/project">
-      {{ binding("peaks") }}
-      {{ inputs("rpm", "Requests per minute", "Peak RPM") }}
-      {{ inputs("tpm", "Input tokens per minute", "Peak TPM") }}
-      {{ inputs("rpd", "Requests per day", "Peak RPD") }}
-      <button type="submit" class="btn btn-secondary">Save peak readings</button>
-    </form>
-    {% if account.peaks %}<form method="post" action="/ui/usage/project">{{ binding("clear-peaks") }}<button class="btn btn-secondary">Clear peak readings</button></form>{% endif %}
-  </details>
 </section>
 {% elif account.provider != "offline" %}
 <section class="card" id="project-usage">
   <h2>Provider usage</h2>
-  <p>Provider account balance is unavailable for this connection. Check the provider dashboard for shared quotas.
-    {% if account.provider_window %}See the last reported rate window below.{% endif %}</p>
+  <p>Provider account balance is unavailable for this connection. Check your provider’s dashboard for shared quotas.
+    {% if account.provider_window %}<a href="#provider-window">See the last reported rate limits</a>.{% endif %}</p>
 </section>
 {% endif %}
