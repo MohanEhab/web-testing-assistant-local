@@ -40,9 +40,9 @@ When the shop renames the button to “Log in”, [review the proposed locator c
 
 The [architecture](ARCHITECTURE.md) follows a different example. [Submit a name on the reading list form](GUIDE.md#run-your-first-test) and check for the exact text “Saved”. Changing the confirmation to “Saved later” makes that check fail.
 
-[![The tester approves a plan and one run separately. Playwright checks for “Saved” in Chromium. SQLite links the result to the approved versions.](ARCHITECTURE.png)](ARCHITECTURE.svg)
+[![The tester approves a plan and one run separately. Playwright checks for “Saved” in Chromium. SQLite links the result to the approved versions.](ARCHITECTURE.png)](ARCHITECTURE.png?raw=true)
 
-[Open the full-size diagram](ARCHITECTURE.svg) · [See what was tested](ARCHITECTURE.md#validation-scope) · [Verify your installation](GUIDE.md#verify-your-installation)
+[Open the full-size diagram](ARCHITECTURE.png?raw=true) · [See what was tested](ARCHITECTURE.md#validation-scope) · [Verify your installation](GUIDE.md#verify-your-installation)
 
 ## Privacy and license
 

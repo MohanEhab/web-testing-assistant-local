@@ -2,9 +2,9 @@
 
 A QA engineer can approve a plan while refusing to run its generated test. The local application keeps those decisions separate. It also preserves which page, plan, code and browser result belong together when the page changes.
 
-[![The tester approves the reading list plan and one run separately. Playwright checks for “Saved” in Chromium. SQLite links the result to the approved versions.](ARCHITECTURE.png)](ARCHITECTURE.svg)
+[![The tester approves the reading list plan and one run separately. Playwright checks for “Saved” in Chromium. SQLite links the result to the approved versions.](ARCHITECTURE.png)](ARCHITECTURE.png?raw=true)
 
-[Open the vector diagram](ARCHITECTURE.svg) · [Run the example](GUIDE.md#run-your-first-test) · [Validation scope](#validation-scope)
+[Full-size PNG](ARCHITECTURE.png?raw=true) · [Vector preview (SVG)](ARCHITECTURE.svg) · [Run the example](GUIDE.md#run-your-first-test) · [Validation scope](#validation-scope)
 
 ## Follow one requirement
 
