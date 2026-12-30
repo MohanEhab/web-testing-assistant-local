@@ -10,6 +10,8 @@ The [personal evaluation license](LICENSE) covers the original host software and
 | Atkinson Hyperlegible Next | Braille Institute, Latin variable font via Fontsource 5.3.0. [SIL Open Font License 1.1](web/static/vendor/fonts/AtkinsonHyperlegibleNext-OFL.txt) |
 | Atkinson Hyperlegible Mono | Braille Institute, Latin variable font via Fontsource 5.3.0. [SIL Open Font License 1.1](web/static/vendor/fonts/AtkinsonHyperlegibleMono-OFL.txt) |
 
+The [architecture diagram credits](media/diagram-notices.md) list the sources and terms for the product marks. The Inter and IBM Plex Mono font credits also cover the README figures and captions.
+
 The [file manifest](MANIFEST.sha256) records the SHA-256 digest of each distributed file except the manifest itself.
 
 ## htmx · BSD Zero Clause

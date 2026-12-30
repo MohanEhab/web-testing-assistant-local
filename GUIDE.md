@@ -70,7 +70,7 @@ Business scenarios support one English Feature, named Scenarios, Given, When, Th
 | The browser blocks a malformed email | Check field validity and the observed browser events. A click, a submit event and server acceptance are separate observations. |
 | The user reaches a destination with a specific tab title | Check the destination and browser title on the same case. A heading is page content. Check path capitalization, query and fragment when they matter. |
 
-For a quick comparison, open **Quality lab** → **Run assertion challenge** with the defaults. The faulty page drops “Invalid login” while staying on `/login`. The URL check passes on both variants. The visible status check detects the missing warning.
+For a quick comparison, open **Quality lab** → **Run assertion challenge** with the defaults. Both variants end at `/login`, so the URL check passes twice. The visible status check detects the missing “Invalid login” warning on the faulty page.
 
 ## Refine a draft
 
